@@ -19,7 +19,8 @@ import 'dart:ui' as ui;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vector_rasterizer/src/canvas_renderer.dart';
 
-const _width = 200, _height = 160;
+const _width = 200;
+const _height = 160;
 
 final _scene = CanvasScene(
   Uint8List.fromList(
@@ -149,7 +150,7 @@ void main() {
     });
   }
 
-  test('a painted run\'s layer is bounded by its entries\' paint', () {
+  test("a painted run's layer is bounded by its entries' paint", () {
     final spy = _LayerSpy(ui.Canvas(ui.PictureRecorder()));
     _run().draw(spy, paint: faded);
     // The scene paints from 10, 20 to 90, 100: its rect, and its stroke's path
@@ -193,7 +194,7 @@ void main() {
     expect(actual, expected);
   });
 
-  test('the layer\'s bounds are in the canvas\'s units', () {
+  test("the layer's bounds are in the canvas's units", () {
     final spy = _LayerSpy(ui.Canvas(ui.PictureRecorder()));
     _run().draw(spy, scale: 2, paint: faded);
     final bounds = spy.layers.single!;
@@ -203,7 +204,7 @@ void main() {
     expect(bounds.bottom, closeTo(78, 1e-9));
   });
 
-  test('image and mask filters\' layers aren\'t bounded', () {
+  test("image and mask filters' layers aren't bounded", () {
     for (final paint in [blurred, masked]) {
       final spy = _LayerSpy(ui.Canvas(ui.PictureRecorder()));
       _run().draw(spy, paint: paint);

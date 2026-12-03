@@ -15,7 +15,8 @@ PixelRect viewportClip(ui.Rect? clip, int width, int height, int margin) {
     return (left: 0, top: 0, right: 0, bottom: 0);
   }
   // Clamp first, because huge values don't round to ints.
-  final w = width.toDouble(), h = height.toDouble();
+  final w = width.toDouble();
+  final h = height.toDouble();
   return (
     left: (clip.left.clamp(0.0, w).floor() - margin).clamp(0, width),
     top: (clip.top.clamp(0.0, h).floor() - margin).clamp(0, height),

@@ -9,8 +9,8 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vector_rasterizer/vector_rasterizer.dart';
 import 'package:vector_math/vector_math_64.dart' show Matrix4;
+import 'package:vector_rasterizer/vector_rasterizer.dart';
 
 const _size = 64;
 
@@ -102,8 +102,8 @@ void main() {
     );
   });
 
-  test("with a paint, its layer holds the projected entry, and the viewport "
-      "where a corner is behind the eye", () async {
+  test('with a paint, its layer holds the projected entry, and the viewport '
+      'where a corner is behind the eye', () async {
     final paint = ui.Paint()..color = const ui.Color(0x80000000);
     for (final m in [
       projective(0.01, 0.005, 1, 10),

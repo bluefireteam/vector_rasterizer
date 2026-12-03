@@ -33,7 +33,7 @@ dependencies:
   xml: ">=6.3.0 <8.0.0"
 
 dev_dependencies:
-  flutter_lints: ^6.0.0
+  flame_lint: ^1.4.4
   flutter_test:
     sdk: flutter
   melos: ^8.9.0

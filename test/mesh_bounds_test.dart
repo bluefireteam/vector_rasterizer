@@ -12,8 +12,8 @@ import 'dart:typed_data';
 
 import 'package:flutter_gpu/gpu.dart' as gpu;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vector_rasterizer/vector_rasterizer.dart';
 import 'package:vector_rasterizer/src/meshes.dart';
+import 'package:vector_rasterizer/vector_rasterizer.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

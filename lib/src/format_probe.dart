@@ -47,13 +47,13 @@ const probeSize = 160;
 typedef _Colour = ({int red, int green, int blue, int alpha});
 
 // The paths' colours.
-const _Colour _red = (red: 255, green: 0, blue: 0, alpha: 255),
-    _blue = (red: 0, green: 0, blue: 255, alpha: 128),
-    _green = (red: 0, green: 255, blue: 0, alpha: 255),
-    _magenta = (red: 255, green: 0, blue: 255, alpha: 255),
-    _yellow = (red: 255, green: 255, blue: 0, alpha: 128),
-    _cyan = (red: 0, green: 255, blue: 255, alpha: 255),
-    _orange = (red: 255, green: 165, blue: 0, alpha: 204);
+const _Colour _red = (red: 255, green: 0, blue: 0, alpha: 255);
+const _Colour _blue = (red: 0, green: 0, blue: 255, alpha: 128);
+const _Colour _green = (red: 0, green: 255, blue: 0, alpha: 255);
+const _Colour _magenta = (red: 255, green: 0, blue: 255, alpha: 255);
+const _Colour _yellow = (red: 255, green: 255, blue: 0, alpha: 128);
+const _Colour _cyan = (red: 0, green: 255, blue: 255, alpha: 255);
+const _Colour _orange = (red: 255, green: 165, blue: 0, alpha: 204);
 
 /// The pixels to check, each with the paths over it, back to front.
 ///
@@ -108,7 +108,10 @@ String? checkProbePixels(
   final (:left, :top, :width, :height) = rect;
   for (final (:x, :y, :layers) in _probes) {
     // Source over, premultiplied.
-    var r = 0.0, g = 0.0, b = 0.0, a = 0.0;
+    var r = 0.0;
+    var g = 0.0;
+    var b = 0.0;
+    var a = 0.0;
     for (final layer in layers) {
       final alpha = layer.alpha / 255;
       r = layer.red * alpha + r * (1 - alpha);
@@ -120,9 +123,9 @@ String? checkProbePixels(
         x >= left && x < left + width && y >= top && y < top + height;
     final i = (y - top + y0) * stride + 4 * (x - left + x0);
     final actual = inside
-            ? [rgba[i], rgba[i + 1], rgba[i + 2], rgba[i + 3]]
-            : [0, 0, 0, 0],
-        expected = [r, g, b, a];
+        ? [rgba[i], rgba[i + 1], rgba[i + 2], rgba[i + 3]]
+        : [0, 0, 0, 0];
+    final expected = [r, g, b, a];
     for (var k = 0; k < 4; k++) {
       if ((actual[k] - expected[k]).abs() > _tolerance) {
         return 'pixel $x,$y is $actual, not '

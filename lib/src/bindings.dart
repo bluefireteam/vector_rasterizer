@@ -212,11 +212,11 @@ external void ra_list_set_entries(
   int count,
 );
 
-const listEntrySize = 56,
-    listEntryCtm = 8,
-    listEntryDeviceClip = 32,
-    listEntryOpacity = 48,
-    listEntryColorMatrix = 52;
+const listEntrySize = 56;
+const listEntryCtm = 8;
+const listEntryDeviceClip = 32;
+const listEntryOpacity = 48;
+const listEntryColorMatrix = 52;
 
 @Native<Pointer<RaRendererHandle> Function()>()
 external Pointer<RaRendererHandle> ra_renderer_create();

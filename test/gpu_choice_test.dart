@@ -25,8 +25,8 @@ final _bytes = Uint8List.fromList(
 
 void main() {
   test('each GPU renderer has its own state; the canvas renderer has none', () {
-    final gpu = VectorRasterizer.of(VectorRasterizerBackend.gpu),
-        mesh = VectorRasterizer.of(VectorRasterizerBackend.mesh);
+    final gpu = VectorRasterizer.of(VectorRasterizerBackend.gpu);
+    final mesh = VectorRasterizer.of(VectorRasterizerBackend.mesh);
     expect(gpu.gpu, VectorRasterizerBackend.gpu);
     expect(mesh.gpu, VectorRasterizerBackend.mesh);
     expect(VectorRasterizer.support, gpu.support);

@@ -12,15 +12,15 @@ import 'dart:typed_data';
 import 'dart:ui' show StrokeCap, StrokeJoin;
 
 import 'package:ffi/ffi.dart';
+import 'package:vector_rasterizer/src/bindings.dart' as raw;
+import 'package:vector_rasterizer/src/format_probe.dart' show probeSvg;
+import 'package:vector_rasterizer/src/geometry.dart';
+import 'package:vector_rasterizer/src/paths/path_contours.dart';
 
-import 'geometry.dart';
-import 'bindings.dart' as raw;
-import 'paths/path_contours.dart';
-
-export 'geometry.dart';
 export 'atlas.dart' show AtlasFrame, AtlasRenderer, AtlasRun, AtlasScene;
-export 'paths/path_contours.dart' show PathContours;
 export 'format_probe.dart' show probeSize, probeSvg;
+export 'geometry.dart';
+export 'paths/path_contours.dart' show PathContours;
 
 extension on Transform {
   raw.RaTransform _toNative() => Struct.create<raw.RaTransform>()
@@ -154,7 +154,9 @@ T _withPaths<T>(
   List<PathDraw> draws,
   T Function(Pointer<raw.RaContours>, Pointer<raw.RaPathDraw>) f,
 ) {
-  var points = 0, contourCount = 0, pathCount = 0;
+  var points = 0;
+  var contourCount = 0;
+  var pathCount = 0;
   for (final c in contours) {
     points += c.points.length;
     contourCount += c.pointCounts.length;
@@ -176,7 +178,9 @@ T _withPaths<T>(
     final countList = counts.asTypedList(contourCount);
     final closedList = closed.asTypedList(contourCount);
     final perPathList = contoursPerPath.asTypedList(pathCount);
-    var p = 0, c = 0, n = 0;
+    var p = 0;
+    var c = 0;
+    var n = 0;
     for (final contour in contours) {
       xyList.setAll(p, contour.points);
       countList.setAll(c, contour.pointCounts);
@@ -258,8 +262,18 @@ class Layout._(raw.RaLayout n) {
       fastSegments = n.fastSegments,
       stripHeight = n.stripHeight;
 
-  final int color, pathData, opaque, instance, edge, segment, point16, entry;
-  final int colorTextureWidth, moleculesHeight, fastSegments, stripHeight;
+  final int color;
+  final int pathData;
+  final int opaque;
+  final int instance;
+  final int edge;
+  final int segment;
+  final int point16;
+  final int entry;
+  final int colorTextureWidth;
+  final int moleculesHeight;
+  final int fastSegments;
+  final int stripHeight;
 }
 
 /// A Ra::Scene: the draws of an SVG or of plain paths.
@@ -336,7 +350,7 @@ class Scene._(
       final handle = raw.ra_scene_probe(ctm);
       // The core returns null when it runs out of memory.
       if (handle == nullptr) {
-        throw OutOfMemoryError();
+        throw const OutOfMemoryError();
       }
       return Scene._(
         handle,
@@ -374,7 +388,7 @@ class Scene._(
     );
     // The core returns null when it runs out of memory.
     if (handle == nullptr) {
-      throw OutOfMemoryError();
+      throw const OutOfMemoryError();
     }
     // As for an SVG, flip the paths within their view box.
     return Scene._(handle, Transform(1, 0, 0, -1, 0, viewBox.ly + viewBox.uy));
@@ -507,7 +521,7 @@ class Mesh._(raw.RaMeshData n) {
     if (handle == nullptr) {
       throw ArgumentError('Not parseable SVG data');
     }
-    return _copied(handle);
+    return Mesh._copied(handle);
   }
 
   /// Creates a mesh by importing [draws] of the paths in [contours], taken
@@ -551,13 +565,13 @@ class Mesh._(raw.RaMeshData n) {
     });
     // The core returns null when it runs out of memory.
     if (handle == nullptr) {
-      throw OutOfMemoryError();
+      throw const OutOfMemoryError();
     }
-    return _copied(handle);
+    return Mesh._copied(handle);
   }
 
   /// Copies [handle]'s arrays into a mesh, then releases [handle].
-  static Mesh _copied(Pointer<raw.RaMeshHandle> handle) {
+  factory Mesh._copied(Pointer<raw.RaMeshHandle> handle) {
     try {
       return Mesh._(raw.ra_mesh_data(handle));
     } finally {
@@ -635,7 +649,8 @@ class Mesh._(raw.RaMeshData n) {
   final Float32List stops;
 
   /// The vertices' bounds, and the SVG's own rectangle, as [Scene.svgBounds].
-  final Bounds bounds, svgBounds;
+  final Bounds bounds;
+  final Bounds svgBounds;
 
   int get vertexCount => vertices.length ~/ vertexFloats;
   int get indexCount => indices.lengthInBytes ~/ indices.elementSizeInBytes;
@@ -675,7 +690,7 @@ class SceneList() implements Finalizable {
   this : _handle = raw.ra_list_create() {
     // The core returns null when it runs out of memory.
     if (_handle == nullptr) {
-      throw OutOfMemoryError();
+      throw const OutOfMemoryError();
     }
     _finalizer.attach(this, _handle.cast(), detach: this);
   }
@@ -738,11 +753,19 @@ class SceneList() implements Finalizable {
       raw.ra_list_set_color_matrices(_live, matrices, count);
 
   /// An entry's size in [setEntries], and its fields' offsets.
-  static const entrySize = raw.listEntrySize,
-      entryCtm = raw.listEntryCtm,
-      entryDeviceClip = raw.listEntryDeviceClip,
-      entryOpacity = raw.listEntryOpacity,
-      entryColorMatrix = raw.listEntryColorMatrix;
+  static const entrySize = raw.listEntrySize;
+
+  /// An entry's size in [setEntries], and its fields' offsets.
+  static const entryCtm = raw.listEntryCtm;
+
+  /// An entry's size in [setEntries], and its fields' offsets.
+  static const entryDeviceClip = raw.listEntryDeviceClip;
+
+  /// An entry's size in [setEntries], and its fields' offsets.
+  static const entryOpacity = raw.listEntryOpacity;
+
+  /// An entry's size in [setEntries], and its fields' offsets.
+  static const entryColorMatrix = raw.listEntryColorMatrix;
 
   Pointer<raw.RaListHandle> get _live =>
       _handle == nullptr ? throw StateError('SceneList disposed') : _handle;
@@ -765,7 +788,7 @@ class FrameBuffer() implements Finalizable {
   this : _handle = raw.ra_frame_buffer_create() {
     // The core returns null when it runs out of memory.
     if (_handle == nullptr) {
-      throw OutOfMemoryError();
+      throw const OutOfMemoryError();
     }
     _finalizer.attach(this, _handle.cast(), detach: this);
   }
@@ -804,7 +827,7 @@ class Renderer() implements Finalizable {
   this : _handle = raw.ra_renderer_create() {
     // The core returns null when it runs out of memory.
     if (_handle == nullptr) {
-      throw OutOfMemoryError();
+      throw const OutOfMemoryError();
     }
     _finalizer.attach(this, _handle.cast(), detach: this);
   }
@@ -842,7 +865,7 @@ class Renderer() implements Finalizable {
     final generation = ++buffer._generation;
     // The frame is empty when the core runs out of memory.
     if (frame.base == nullptr) {
-      throw OutOfMemoryError();
+      throw const OutOfMemoryError();
     }
     return Frame._(frame, buffer, generation);
   }
@@ -940,8 +963,13 @@ class Frame._(raw.RaFrame n, final FrameBuffer _buffer, final int _generation) {
   /// Offsets into [bytes]. The header holds the colors, in whole rows of the
   /// color texture, then the paths. The gradient strips follow the opaques,
   /// and the 16-bit points follow the strips.
-  final int colors, paths, texStrips, p16s;
-  final int pathsCount, texCount, headerSize;
+  final int colors;
+  final int paths;
+  final int texStrips;
+  final int p16s;
+  final int pathsCount;
+  final int texCount;
+  final int headerSize;
   final Params params;
 
   int get size => _bytes.length;

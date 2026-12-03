@@ -9,15 +9,15 @@
 import 'dart:math' show max;
 import 'dart:ui' as ui;
 
-import '../../vector_rasterizer.dart'
+import 'package:vector_rasterizer/src/canvas_paths.dart';
+import 'package:vector_rasterizer/src/paths/path_contours.dart';
+import 'package:vector_rasterizer/src/svg_paths/svg_paths.dart';
+import 'package:vector_rasterizer/vector_rasterizer.dart'
     show
         VectorRasterizerGlow,
         VectorRasterizerPaintedPath,
         VectorRasterizerPaintedPolygons,
         VectorRasterizerPolygons;
-import '../canvas_paths.dart';
-import '../svg_paths/svg_paths.dart';
-import 'path_contours.dart';
 
 /// Returns why the GPU renderers can't draw with [paint], or null if they can.
 ///
@@ -135,14 +135,16 @@ class ScenePaths._(
     final indices = Map<Object, int>.identity();
     final pathIndices = <int>[];
     final paints = <ui.Paint>[];
-    ui.Rect? viewBox, bounds, painted;
+    ui.Rect? viewBox;
+    ui.Rect? bounds;
+    ui.Rect? painted;
     for (final (i, (:shape, :paint)) in draws.indexed) {
       final reason = undrawable(paint);
       if (reason != null) {
         throw ArgumentError.value(
           paint,
           '$name[$i]',
-          '$reason, which the GPU renderers can\'t draw',
+          "$reason, which the GPU renderers can't draw",
         );
       }
       pathIndices.add(

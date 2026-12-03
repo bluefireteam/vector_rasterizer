@@ -215,7 +215,7 @@ void main() {
     }
   });
 
-  test('counts each path\'s contours and their points', () {
+  test("counts each path's contours and their points", () {
     final contours = PathContours([
       star,
       ui.Path(),
@@ -248,7 +248,7 @@ void main() {
     }
 
     final zigzag = [
-      const ui.Offset(0, 0),
+      ui.Offset.zero,
       const ui.Offset(2, 0.5),
       const ui.Offset(1, 2),
       const ui.Offset(3, 3),
@@ -297,10 +297,10 @@ void main() {
 
   test('keeps contours that end at their start open', () {
     final corners = [
-      const ui.Offset(0, 0),
+      ui.Offset.zero,
       const ui.Offset(3, 0),
       const ui.Offset(3, 3),
-      const ui.Offset(0, 0),
+      ui.Offset.zero,
     ];
     final [open] = flatten(ui.Path()..addPolygon(corners, false), tolerance);
     expect(open.closed, isFalse);

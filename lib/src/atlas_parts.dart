@@ -24,7 +24,8 @@ import 'dart:typed_data';
 class AtlasParts() {
   // Indexed by an entry's position in the sorted ids: its union-find parent
   // and, after the parts are added, the part index of a root entry.
-  Int32List _parents = Int32List(256), _parts = Int32List(256);
+  Int32List _parents = Int32List(256);
+  Int32List _parts = Int32List(256);
 
   // Indexed by the position k in the sorted ids of the entry that began a
   // part: the part's rectangle, 4 ints (lx, ly, ux, uy), and whether it was
@@ -34,7 +35,8 @@ class AtlasParts() {
 
   // The open parts, by k: in order of their tops, and a min-heap by their
   // right edges. The heap may still hold joined parts, skipped when popped.
-  Int32List _open = Int32List(256), _heap = Int32List(256);
+  Int32List _open = Int32List(256);
+  Int32List _heap = Int32List(256);
 
   // The parts finished at one entry's left edge, by k.
   final List<int> _finishing = [];
@@ -67,21 +69,27 @@ class AtlasParts() {
       _open = Int32List(n * 2);
       _heap = Int32List(n * 2);
     }
-    final parents = _parents, boxes = _rects, joined = _joined;
-    final open = _open, heap = _heap;
-    int find(int k) {
+    final parents = _parents;
+    final boxes = _rects;
+    final joined = _joined;
+    final open = _open;
+    final heap = _heap;
+    int find(int start) {
+      var k = start;
       while (parents[k] != k) {
         k = parents[k] = parents[parents[k]];
       }
       return k;
     }
 
-    var openCount = 0, heapCount = 0;
+    var openCount = 0;
+    var heapCount = 0;
     // Returns the first position in [open], from [from], of a part whose
     // edge [edge], 1 for its top or 3 for its bottom, is below [y]. As the
     // open parts don't overlap, their bottoms are in order too.
     int search(int edge, int y, int from) {
-      var lo = from, hi = openCount;
+      var lo = from;
+      var hi = openCount;
       while (lo < hi) {
         final mid = (lo + hi) >> 1;
         if (boxes[4 * open[mid] + edge] > y) {
@@ -93,7 +101,8 @@ class AtlasParts() {
       return lo;
     }
 
-    final finishing = _finishing..clear(), done = _done..clear();
+    final finishing = _finishing..clear();
+    final done = _done..clear();
     // Moves the parts in [finishing] to [done], in order of k, which is the
     // order they were opened in.
     void finish() {
@@ -113,12 +122,16 @@ class AtlasParts() {
       parents[k] = k;
       joined[k] = 0;
       final e = 4 * ids[k];
-      var lx = rects[e], ly = rects[e + 1], ux = rects[e + 2];
+      var lx = rects[e];
+      var ly = rects[e + 1];
+      var ux = rects[e + 2];
       var uy = rects[e + 3];
       // Parts that end at or left of this entry's left edge are done: no
       // later entry starts further left, so none can overlap them.
       while (heapCount > 0 && boxes[4 * heap[0] + 2] <= lx) {
-        final p = heap[0], last = heap[--heapCount], key = boxes[4 * last + 2];
+        final p = heap[0];
+        final last = heap[--heapCount];
+        final key = boxes[4 * last + 2];
         var i = 0;
         for (var c = 1; c < heapCount; c = 2 * i + 1) {
           if (c + 1 < heapCount &&
@@ -147,9 +160,11 @@ class AtlasParts() {
       // column, so those whose ranges overlap the entry's overlap it. The
       // grown rectangle then overlaps no other part, as their ranges lie
       // past those of the parts joined.
-      final lower = search(3, ly, 0), upper = search(1, uy - 1, lower);
+      final lower = search(3, ly, 0);
+      final upper = search(1, uy - 1, lower);
       for (var i = lower; i < upper; i++) {
-        final p = open[i], q = 4 * p;
+        final p = open[i];
+        final q = 4 * p;
         lx = math.min(lx, boxes[q]);
         ly = math.min(ly, boxes[q + 1]);
         ux = math.max(ux, boxes[q + 2]);
@@ -212,7 +227,11 @@ class AtlasParts() {
     if (parts.length <= 5) {
       return false;
     }
-    var lx = parts[0], ly = parts[1], ux = parts[2], uy = parts[3], area = 0;
+    var lx = parts[0];
+    var ly = parts[1];
+    var ux = parts[2];
+    var uy = parts[3];
+    var area = 0;
     for (var m = 0; m < parts.length; m += 5) {
       lx = math.min(lx, parts[m]);
       ly = math.min(ly, parts[m + 1]);

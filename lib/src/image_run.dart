@@ -1,6 +1,6 @@
 import 'dart:ui' as ui;
 
-import '../vector_rasterizer.dart';
+import 'package:vector_rasterizer/vector_rasterizer.dart';
 
 /// A run drawn as images, from its parts' rectangles.
 ///
