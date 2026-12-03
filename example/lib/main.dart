@@ -17,9 +17,9 @@ Future<void> main() async {
 
 /// Draws [scene] fitted to the window, centered.
 class const SvgApp({
-  super.key,
   required final VectorRasterizerRenderer renderer,
   required final VectorRasterizerScene scene,
+  super.key,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {

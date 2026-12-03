@@ -137,7 +137,7 @@ void main() {
       (x: -31.0, y: 0.0),
     ];
     final actual = await _pixels(
-      (canvas) => _run(moves).draw(canvas, scale: 1),
+      (canvas) => _run(moves).draw(canvas),
     );
     final expected = await _pixels((canvas) {
       canvas.clipRect(
