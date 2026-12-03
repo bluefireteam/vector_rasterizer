@@ -14,13 +14,15 @@ import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vector_rasterizer/src/core.dart';
-import 'package:vector_rasterizer/vector_rasterizer.dart';
 import 'package:vector_rasterizer/src/meshes.dart' show MeshScene;
 import 'package:vector_rasterizer/src/paths/scene_paths.dart';
+import 'package:vector_rasterizer/vector_rasterizer.dart';
 
 /// Returns the triangles of [m]'s path [path], as 6 coordinates each.
 Iterable<List<double>> triangles(Mesh m, int path) sync* {
-  final p = m.paths[path], v = m.vertices, i = m.indices as List<int>;
+  final p = m.paths[path];
+  final v = m.vertices;
+  final i = m.indices as List<int>;
   final f = m.vertexFloats;
   for (var k = p.indexBegin; k < p.indexBegin + p.indexCount; k += 3) {
     yield [
@@ -92,7 +94,7 @@ void main() {
       }
     });
 
-    test('not what can\'t be read back, a hairline, nor other modes', () {
+    test("not what can't be read back, a hairline, nor other modes", () {
       for (final paint in [
         stroke(0),
         stroke(double.infinity),
@@ -146,7 +148,7 @@ void main() {
       }
     });
 
-    test('throws for a paint the GPU renderers can\'t draw, on every '
+    test("throws for a paint the GPU renderers can't draw, on every "
         'backend', () {
       for (final backend in VectorRasterizerBackend.values) {
         expect(
@@ -161,7 +163,7 @@ void main() {
       }
     });
 
-    test('has the paths\' bounds, with half their strokes, on every '
+    test("has the paths' bounds, with half their strokes, on every "
         'backend', () {
       for (final backend in VectorRasterizerBackend.values) {
         final scene = VectorRasterizerScene.fromPaths(
@@ -222,7 +224,8 @@ void main() {
     });
 
     test('flattens a path once for a tolerance, for each scene of it', () {
-      final first = ScenePaths(paths), second = ScenePaths(paths);
+      final first = ScenePaths(paths);
+      final second = ScenePaths(paths);
       expect(first.shapes, [square, line]);
       expect(first.pathIndices, [0, 0, 1]);
       final contours = first.contours(512);
@@ -235,7 +238,7 @@ void main() {
       expect(ScenePaths(paths).tolerance(512), 0.25 * 100 / 512);
     });
 
-    test('flattens a path for its stroke, if it\'s wider', () {
+    test("flattens a path for its stroke, if it's wider", () {
       // The zigzag is about 0.1 wide, far less than its stroke. Flattened for
       // its own size, its round joins and caps would take thousands of
       // triangles, which libtess can take seconds to tessellate.
@@ -323,7 +326,7 @@ void main() {
           throwsAssertionError,
         );
       }
-      expect(VectorRasterizerGlow(0, strength: 0).radius, 0);
+      expect(const VectorRasterizerGlow(0, strength: 0).radius, 0);
     });
 
     test('the mesh renderer draws a ribbon of each path, within its '
@@ -355,14 +358,14 @@ void main() {
       expect(scene(paths2(square), const VectorRasterizerGlow(5)).pathCount, 4);
     });
 
-    test('a radius in line widths is that many times a stroke\'s width', () {
+    test("a radius in line widths is that many times a stroke's width", () {
       expect(
         scene(stroked, const VectorRasterizerGlow.widths(3)).bounds,
         scene(stroked, const VectorRasterizerGlow(12)).bounds,
       );
     });
 
-    test('has its color and strength, or the last draw\'s at full', () {
+    test("has its color and strength, or the last draw's at full", () {
       List<double> ribbon(VectorRasterizerGlow glow) => (scene(
         paths2(square),
         glow,
@@ -453,7 +456,7 @@ void main() {
       }
     });
 
-    test('a turn keeps its corners, whatever the segments\' lengths', () {
+    test("a turn keeps its corners, whatever the segments' lengths", () {
       final turn = ui.Path()
         ..moveTo(0, 0)
         ..lineTo(0.5, 0)
@@ -582,7 +585,7 @@ void main() {
         ],
       );
       expect(m.paths, hasLength(2));
-      final a = 0x80 / 255;
+      const a = 0x80 / 255;
       expect(m.paths[0].color, [
         closeTo(a, 1e-6),
         closeTo(a * 0x40 / 255, 1e-6),
@@ -650,7 +653,7 @@ void main() {
       );
     });
 
-    test('with a vertex that isn\'t finite, draw nothing on every backend', () {
+    test("with a vertex that isn't finite, draw nothing on every backend", () {
       final square = polygons([
         [0, 0, 10, 0, 10, 10, 0, 10],
       ]);
@@ -690,7 +693,7 @@ void main() {
       expect(shapes.path.contains(const ui.Offset(30, 110)), isFalse);
     });
 
-    test('has the polygons\' bounds on every backend', () {
+    test("has the polygons' bounds on every backend", () {
       for (final backend in VectorRasterizerBackend.values) {
         final scene = VectorRasterizerScene.fromPolygons(
           [(polygons: shapes, paint: blue)],

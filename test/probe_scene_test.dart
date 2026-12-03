@@ -9,13 +9,15 @@
 
 import 'dart:typed_data';
 
+import 'package:test/test.dart';
 import 'package:vector_rasterizer/src/core.dart';
 import 'package:vector_rasterizer/src/format_probe.dart';
-import 'package:test/test.dart';
 
 /// Returns whether one of [m]'s path [path]'s triangles holds [x], [y].
 bool _covers(Mesh m, int path, double x, double y) {
-  final p = m.paths[path], v = m.vertices, i = m.indices as List<int>;
+  final p = m.paths[path];
+  final v = m.vertices;
+  final i = m.indices as List<int>;
   final f = m.vertexFloats;
   for (var k = p.indexBegin; k < p.indexBegin + p.indexCount; k += 3) {
     final t = [
@@ -23,7 +25,9 @@ bool _covers(Mesh m, int path, double x, double y) {
     ];
     double side(int a, int b) =>
         (t[b] - t[a]) * (y - t[a + 1]) - (t[b + 1] - t[a + 1]) * (x - t[a]);
-    final s0 = side(0, 2), s1 = side(2, 4), s2 = side(4, 0);
+    final s0 = side(0, 2);
+    final s1 = side(2, 4);
+    final s2 = side(4, 0);
     if ((s0 >= 0 && s1 >= 0 && s2 >= 0) || (s0 <= 0 && s1 <= 0 && s2 <= 0)) {
       return true;
     }
@@ -73,16 +77,19 @@ void main() {
   });
 
   test("the built scene is the parsed SVG's", () {
-    final built = Scene.probe(),
-        parsed = Scene.fromSvgBytes(Uint8List.fromList(probeSvg.codeUnits));
+    final built = Scene.probe();
+    final parsed = Scene.fromSvgBytes(Uint8List.fromList(probeSvg.codeUnits));
     addTearDown(built.dispose);
     addTearDown(parsed.dispose);
     expect(built.count, parsed.count);
-    final b = built.svgBounds, p = parsed.svgBounds;
+    final b = built.svgBounds;
+    final p = parsed.svgBounds;
     expect([b.lx, b.ly, b.ux, b.uy], [p.lx, p.ly, p.ux, p.uy]);
-    final t = built.svgTransform, u = parsed.svgTransform;
+    final t = built.svgTransform;
+    final u = parsed.svgTransform;
     expect([t.a, t.b, t.c, t.d, t.tx, t.ty], [u.a, u.b, u.c, u.d, u.tx, u.ty]);
-    final bb = built.bounds, pb = parsed.bounds;
+    final bb = built.bounds;
+    final pb = parsed.bounds;
     for (final (x, y) in [
       (bb.lx, pb.lx),
       (bb.ly, pb.ly),

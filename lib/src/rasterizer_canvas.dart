@@ -3,9 +3,8 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
-
-import '../vector_rasterizer.dart';
-import 'svg_paths/svg_paths.dart' show SvgPaths;
+import 'package:vector_rasterizer/src/svg_paths/svg_paths.dart' show SvgPaths;
+import 'package:vector_rasterizer/vector_rasterizer.dart';
 
 /// Wraps a canvas for one frame, so that scenes drawn with [drawScene] go
 /// into a [VectorRasterizerFrame].
@@ -73,7 +72,12 @@ class VectorRasterizerCanvas() implements ui.Canvas {
   // device pixels, as a, b, c, d, tx and ty. It's the inverse of the canvas's
   // transform at [begin], which includes the viewport's offset in its layer,
   // followed by the device pixel ratio.
-  double _pa = 1, _pb = 0, _pc = 0, _pd = 1, _ptx = 0, _pty = 0;
+  double _pa = 1;
+  double _pb = 0;
+  double _pc = 0;
+  double _pd = 1;
+  double _ptx = 0;
+  double _pty = 0;
 
   // The canvas's transform at [begin].
   late Float64List _base;
@@ -143,13 +147,14 @@ class VectorRasterizerCanvas() implements ui.Canvas {
     _runCount = 0;
     _base = canvas.getTransform();
     // The inverse of the base's 2D affine part, scaled by the pixel ratio.
-    final a = _base[0],
-        b = _base[1],
-        c = _base[4],
-        d = _base[5],
-        tx = _base[12],
-        ty = _base[13];
-    final det = a * d - b * c, s = pixelRatio / det;
+    final a = _base[0];
+    final b = _base[1];
+    final c = _base[4];
+    final d = _base[5];
+    final tx = _base[12];
+    final ty = _base[13];
+    final det = a * d - b * c;
+    final s = pixelRatio / det;
     _baseDet = det;
     _singularBase = !(det.abs() > 0) || !det.isFinite;
     _pa = d * s;
@@ -221,15 +226,23 @@ class VectorRasterizerCanvas() implements ui.Canvas {
       return;
     }
     VectorRasterizerColorTransform? colorTransform;
+    var runPaint = paint;
     if (paint != null &&
         (_isDefaultPaint(paint) ||
             (colorTransform = _pathColorTransform(paint)) != null)) {
-      paint = null;
+      runPaint = null;
     }
     final m = _canvas.getTransform();
-    var m0 = m[0], m1 = m[1], m4 = m[4], m5 = m[5], m12 = m[12], m13 = m[13];
+    var m0 = m[0];
+    var m1 = m[1];
+    var m4 = m[4];
+    var m5 = m[5];
+    var m12 = m[12];
+    var m13 = m[13];
     // The w row, on the plane z = 0.
-    var g = m[3], h = m[7], i = m[15];
+    var g = m[3];
+    var h = m[7];
+    var i = m[15];
     final warped = _warpPerspective && (g != 0 || h != 0 || i != 1);
     if (warped) {
       _endRun();
@@ -241,8 +254,8 @@ class VectorRasterizerCanvas() implements ui.Canvas {
       // The perspective's w at the scene's center, which scales the affine
       // part to the perspective's size there.
       final center = scene.bounds.center;
-      final x = a * center.dx + c * center.dy + tx,
-          y = b * center.dx + d * center.dy + ty;
+      final x = a * center.dx + c * center.dy + tx;
+      final y = b * center.dx + d * center.dy + ty;
       final w = m[3] * x + m[7] * y + m[15];
       // Behind the eye.
       if (!(w > 0)) {
@@ -256,21 +269,24 @@ class VectorRasterizerCanvas() implements ui.Canvas {
       m13 /= w;
       g = h = 0;
       i = 1;
-    } else if (_run != null && !_drawsAlike(_runPaint, paint)) {
+    } else if (_run != null && !_drawsAlike(_runPaint, runPaint)) {
       _endRun();
     }
-    final run = _run ??= _startRun(paint, warped: warped);
+    final run = _run ??= _startRun(runPaint, warped: warped);
     // The canvas's current transform, then the map from recorder space to the
     // viewport's device pixels. That map is affine, so the w row stays.
-    final ma = _pa * m0 + _pc * m1 + _ptx * g,
-        mb = _pb * m0 + _pd * m1 + _pty * g;
-    final mc = _pa * m4 + _pc * m5 + _ptx * h,
-        md = _pb * m4 + _pd * m5 + _pty * h;
-    final mtx = _pa * m12 + _pc * m13 + _ptx * i,
-        mty = _pb * m12 + _pd * m13 + _pty * i;
-    final sa = ma * a + mc * b, sb = mb * a + md * b;
-    final sc = ma * c + mc * d, sd = mb * c + md * d;
-    final stx = ma * tx + mc * ty + mtx, sty = mb * tx + md * ty + mty;
+    final ma = _pa * m0 + _pc * m1 + _ptx * g;
+    final mb = _pb * m0 + _pd * m1 + _pty * g;
+    final mc = _pa * m4 + _pc * m5 + _ptx * h;
+    final md = _pb * m4 + _pd * m5 + _pty * h;
+    final mtx = _pa * m12 + _pc * m13 + _ptx * i;
+    final mty = _pb * m12 + _pd * m13 + _pty * i;
+    final sa = ma * a + mc * b;
+    final sb = mb * a + md * b;
+    final sc = ma * c + mc * d;
+    final sd = mb * c + md * d;
+    final stx = ma * tx + mc * ty + mtx;
+    final sty = mb * tx + md * ty + mty;
     if (g == 0 && h == 0 && i == 1) {
       run.add(
         scene,
@@ -361,9 +377,9 @@ class VectorRasterizerCanvas() implements ui.Canvas {
     double h7,
     double h8,
   ) {
-    final c0 = h4 * h8 - h5 * h7,
-        c1 = h5 * h6 - h3 * h8,
-        c2 = h3 * h7 - h4 * h6;
+    final c0 = h4 * h8 - h5 * h7;
+    final c1 = h5 * h6 - h3 * h8;
+    final c2 = h3 * h7 - h4 * h6;
     final det = h0 * c0 + h1 * c1 + h2 * c2;
     // A homography scaled by s has s³ times the determinant.
     final s = h8.abs();
@@ -371,18 +387,22 @@ class VectorRasterizerCanvas() implements ui.Canvas {
       return null;
     }
     // The inverse, by rows: the adjugate over the determinant.
-    final i0 = c0 / det,
-        i1 = (h2 * h7 - h1 * h8) / det,
-        i2 = (h1 * h5 - h2 * h4) / det,
-        i3 = c1 / det,
-        i4 = (h0 * h8 - h2 * h6) / det,
-        i5 = (h2 * h3 - h0 * h5) / det,
-        i6 = c2 / det,
-        i7 = (h1 * h6 - h0 * h7) / det,
-        i8 = (h0 * h4 - h1 * h3) / det;
+    final i0 = c0 / det;
+    final i1 = (h2 * h7 - h1 * h8) / det;
+    final i2 = (h1 * h5 - h2 * h4) / det;
+    final i3 = c1 / det;
+    final i4 = (h0 * h8 - h2 * h6) / det;
+    final i5 = (h2 * h3 - h0 * h5) / det;
+    final i6 = c2 / det;
+    final i7 = (h1 * h6 - h0 * h7) / det;
+    final i8 = (h0 * h4 - h1 * h3) / det;
     final base = _base;
-    final b0 = base[0], b1 = base[1], b4 = base[4], b5 = base[5];
-    final b12 = base[12], b13 = base[13];
+    final b0 = base[0];
+    final b1 = base[1];
+    final b4 = base[4];
+    final b5 = base[5];
+    final b12 = base[12];
+    final b13 = base[13];
     // Column by column, with x, y and w in rows and columns 0, 1 and 3 of a
     // 4 × 4 matrix.
     return Float64List(16)
@@ -424,12 +444,12 @@ class VectorRasterizerCanvas() implements ui.Canvas {
       return null;
     }
     // The corners' bounds, through the map from recorder space.
-    final x0 = _pa * r.left + _pc * r.top + _ptx,
-        y0 = _pb * r.left + _pd * r.top + _pty;
-    final dxw = _pa * r.width,
-        dyw = _pb * r.width,
-        dxh = _pc * r.height,
-        dyh = _pd * r.height;
+    final x0 = _pa * r.left + _pc * r.top + _ptx;
+    final y0 = _pb * r.left + _pd * r.top + _pty;
+    final dxw = _pa * r.width;
+    final dyw = _pb * r.width;
+    final dxh = _pc * r.height;
+    final dyh = _pd * r.height;
     return ui.Rect.fromLTRB(
       x0 + (dxw < 0 ? dxw : 0) + (dxh < 0 ? dxh : 0),
       y0 + (dyw < 0 ? dyw : 0) + (dyh < 0 ? dyh : 0),

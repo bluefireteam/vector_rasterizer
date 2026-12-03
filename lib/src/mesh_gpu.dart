@@ -3,10 +3,10 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter_gpu/gpu.dart' as gpu;
-
-import '../vector_rasterizer.dart' show VectorRasterizerPixelSize;
-import 'core.dart' as ra;
-import 'gpu_renderer.dart' show writesNewTargets;
+import 'package:vector_rasterizer/src/core.dart' as ra;
+import 'package:vector_rasterizer/src/gpu_renderer.dart' show writesNewTargets;
+import 'package:vector_rasterizer/vector_rasterizer.dart'
+    show VectorRasterizerPixelSize;
 
 /// A mesh's GPU buffers, uploaded once: its vertices, its indices in paint
 /// order, and its paints, as ra_mesh.glsl reads them.
@@ -58,7 +58,8 @@ class MeshBuffers._(
       );
     }
 
-    final indices = mesh.indices, strips = mesh.stripIndices;
+    final indices = mesh.indices;
+    final strips = mesh.stripIndices;
     return MeshBuffers._(
       view(mesh.vertices),
       view(indices),
@@ -81,9 +82,10 @@ class MeshBuffers._(
   /// Returns the paints texture: each path's 3 texels, then each stop's 2, as
   /// ra_mesh.glsl reads them.
   static gpu.Texture _paints(ra.Mesh mesh) {
-    final paths = mesh.paths, stops = mesh.stops;
-    final stopTexel = 3 * paths.length,
-        texels = stopTexel + 2 * stops.length ~/ 5;
+    final paths = mesh.paths;
+    final stops = mesh.stops;
+    final stopTexel = 3 * paths.length;
+    final texels = stopTexel + 2 * stops.length ~/ 5;
     const rowTexels = 1 << paintWidthLog2;
     final width = texels < rowTexels ? texels : rowTexels;
     final height = (texels + rowTexels - 1) >> paintWidthLog2;
@@ -178,7 +180,12 @@ class MeshGpu(gpu.ShaderLibrary library, int samples) {
   /// The floats in an instance record: the transform's 3 rows, a c tx, b d ty
   /// and g h i, each padded to 4, then the color transform's 4 rows, scaled by
   /// the opacity.
-  static const instanceFloats = 28, instanceBytes = 4 * instanceFloats;
+  static const instanceFloats = 28;
+
+  /// The floats in an instance record: the transform's 3 rows, a c tx, b d ty
+  /// and g h i, each padded to 4, then the color transform's 4 rows, scaled by
+  /// the opacity.
+  static const instanceBytes = 4 * instanceFloats;
 
   /// The step that targets' sizes are multiples of, which the mesh
   /// renderer's `AtlasPages` uses.
@@ -193,16 +200,16 @@ class MeshGpu(gpu.ShaderLibrary library, int samples) {
 
   final gpu.GpuContext context = gpu.gpuContext;
   late final gpu.HostBuffer hostBuffer = context.createHostBuffer();
-  final gpu.Shader vertex,
-      strokedVertex,
-      glowVertex,
-      fragment,
-      transformedFragment,
-      glowFragment;
-  late final gpu.RenderPipeline pipeline,
-      transformedPipeline,
-      strokedPipeline,
-      strokedTransformedPipeline;
+  final gpu.Shader vertex;
+  final gpu.Shader strokedVertex;
+  final gpu.Shader glowVertex;
+  final gpu.Shader fragment;
+  final gpu.Shader transformedFragment;
+  final gpu.Shader glowFragment;
+  late final gpu.RenderPipeline pipeline;
+  late final gpu.RenderPipeline transformedPipeline;
+  late final gpu.RenderPipeline strokedPipeline;
+  late final gpu.RenderPipeline strokedTransformedPipeline;
 
   /// The pipeline for meshes with a glow, made at the first such mesh's draw
   /// so that apps without glows don't pay for it. On OpenGL ES, [warmUp]
@@ -338,7 +345,9 @@ class MeshGpu(gpu.ShaderLibrary library, int samples) {
   /// Begins [target]'s render pass, which clears it, with the instance records
   /// in [instances].
   void beginPass(MeshTarget target, gpu.DeviceBuffer instances) {
-    final texture = target.texture!, w = texture.width, h = texture.height;
+    final texture = target.texture!;
+    final w = texture.width;
+    final h = texture.height;
     final attachment = multisampled
         ? gpu.ColorAttachment(
             texture: _multisampledTextures[(width: w, height: h)] ??= context
@@ -476,7 +485,8 @@ class MeshGpu(gpu.ShaderLibrary library, int samples) {
     }
 
     // One triangle of zeros, with room for a glow's vertices, the widest.
-    final vertices = view(Float32List(18)), indices = view(Uint16List(4));
+    final vertices = view(Float32List(18));
+    final indices = view(Uint16List(4));
     // One path's 3 texels, as a mesh's paints texture holds. Mesa's llvmpipe
     // compiles shaders again for textures whose sizes are powers of two.
     final paints = context.createTexture(
@@ -559,12 +569,7 @@ class MeshGpu(gpu.ShaderLibrary library, int samples) {
   }
 
   /// Source over, for premultiplied colors.
-  static final _sourceOver = gpu.ColorBlendEquation(
-    sourceColorBlendFactor: gpu.BlendFactor.one,
-    destinationColorBlendFactor: gpu.BlendFactor.oneMinusSourceAlpha,
-    sourceAlphaBlendFactor: gpu.BlendFactor.one,
-    destinationAlphaBlendFactor: gpu.BlendFactor.oneMinusSourceAlpha,
-  );
+  static final _sourceOver = gpu.ColorBlendEquation();
 
   // A vertex is 12 bytes: x, y and its path. A mesh with strokes adds an
   // offset, for 20 bytes, and one with a glow then adds the glow, for 24.

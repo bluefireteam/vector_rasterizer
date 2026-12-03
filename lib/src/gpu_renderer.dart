@@ -3,10 +3,8 @@ import 'dart:io' show Platform;
 import 'dart:typed_data';
 
 import 'package:flutter_gpu/gpu.dart' as gpu;
-
-import 'core.dart' as ra;
-
 import 'package:vector_math/vector_math.dart' as vm;
+import 'package:vector_rasterizer/src/core.dart' as ra;
 
 /// Whether the renderers write each new target texture once before its first
 /// render pass, which puts it in a defined layout for Impeller's Vulkan
@@ -113,25 +111,27 @@ class GpuRenderer(
       ? gpu.PixelFormat.d32FloatS8UInt
       : gpu.gpuContext.defaultDepthStencilFormat;
 
-  final gpu.Shader opaquesVertex,
-      opaquesFragment,
-      edgesVertex,
-      fastEdgesFragment;
-  final gpu.Shader fastMoleculesVertex,
-      fastMoleculesFragment,
-      quadEdgesFragment,
-      quadMoleculesVertex,
-      quadMoleculesFragment;
-  final gpu.Shader instancesVertex, instancesFragment;
+  final gpu.Shader opaquesVertex;
+  final gpu.Shader opaquesFragment;
+  final gpu.Shader edgesVertex;
+  final gpu.Shader fastEdgesFragment;
+  final gpu.Shader fastMoleculesVertex;
+  final gpu.Shader fastMoleculesFragment;
+  final gpu.Shader quadEdgesFragment;
+  final gpu.Shader quadMoleculesVertex;
+  final gpu.Shader quadMoleculesFragment;
+  final gpu.Shader instancesVertex;
+  final gpu.Shader instancesFragment;
   // A solid quad that covers the target, to clear it.
-  final gpu.Shader clearVertex, clearFragment;
-  late final gpu.RenderPipeline opaquesPipeline,
-      fastEdgesPipeline,
-      fastMoleculesPipeline,
-      quadEdgesPipeline;
-  late final gpu.RenderPipeline quadMoleculesPipeline,
-      instancesPipeline,
-      clearPipeline;
+  final gpu.Shader clearVertex;
+  final gpu.Shader clearFragment;
+  late final gpu.RenderPipeline opaquesPipeline;
+  late final gpu.RenderPipeline fastEdgesPipeline;
+  late final gpu.RenderPipeline fastMoleculesPipeline;
+  late final gpu.RenderPipeline quadEdgesPipeline;
+  late final gpu.RenderPipeline quadMoleculesPipeline;
+  late final gpu.RenderPipeline instancesPipeline;
+  late final gpu.RenderPipeline clearPipeline;
 
   // Every draw reads its quad's unit corners from this 4-vertex triangle
   // strip. Vertex shaders need an input: a shader bundle with a vertex shader
@@ -148,7 +148,8 @@ class GpuRenderer(
   }();
 
   /// The last [render]'s upload and encode times, in microseconds.
-  int uploadMicros = 0, encodeMicros = 0;
+  int uploadMicros = 0;
+  int encodeMicros = 0;
 
   /// Begins a frame of one or more [render]s.
   ///
@@ -174,16 +175,17 @@ class GpuRenderer(
     uploadMicros = watch.elapsedMicroseconds;
     watch.reset();
 
-    final target = slot.target!,
-        depth = shared.depth!,
-        accumulation = shared.accumulation!;
+    final target = slot.target!;
+    final depth = shared.depth!;
+    final accumulation = shared.accumulation!;
     final params = frame.params;
     final flags =
         (params.useCurves ? 1 : 0) |
         (params.showOpaques ? 2 : 0) |
         // Clips are always on: see ra.Params.
         4;
-    final pathsWord = frame.paths ~/ 4, p16sWord = frame.p16s ~/ 4;
+    final pathsWord = frame.paths ~/ 4;
+    final p16sWord = frame.p16s ~/ 4;
     final clear = params.clearColor;
     final clearColor = [
       (clear >> 16 & 0xFF) / 255,
@@ -300,7 +302,6 @@ class GpuRenderer(
           depthStencilAttachment: gpu.DepthStencilAttachment(
             texture: depth,
             depthClearValue: 0,
-            depthStoreAction: gpu.StoreAction.dontCare,
           ),
         ),
       );
@@ -326,7 +327,8 @@ class GpuRenderer(
     }
 
     beginPass(_PassKind.drawable);
-    var segmentsWord = 0, instancesWord = 0;
+    var segmentsWord = 0;
+    var instancesWord = 0;
     for (final entry in frame.entries) {
       switch (entry.type) {
         case ra.EntryType.segmentsBase:
@@ -403,7 +405,7 @@ class GpuRenderer(
         case ra.EntryType.clipMask || ra.EntryType.blendInstances:
           throw UnsupportedError(
             'GpuRenderer renders no ${entry.type.name} entries, which SVGs '
-            'shouldn\'t have',
+            "shouldn't have",
           );
       }
     }
@@ -437,8 +439,8 @@ class GpuRenderer(
   ///
   /// Each step must set the same states that [render] sets for that draw.
   void _warmUp(int step, [void Function(bool success)? completed]) {
-    final slot = _warmSlot ??= RenderTargets(),
-        shared = _warmShared ??= SharedTargets();
+    final slot = _warmSlot ??= RenderTargets();
+    final shared = _warmShared ??= SharedTargets();
     _ensureTargets(slot, shared, 4, 4);
     final data = slot.data ??= context.createTexture(
       gpu.StorageMode.devicePrivate,
@@ -451,7 +453,6 @@ class GpuRenderer(
       gpu.StorageMode.devicePrivate,
       ra.layout.colorTextureWidth,
       1,
-      format: gpu.PixelFormat.r8g8b8a8UNormInt,
       enableRenderTargetUsage: false,
     )..overwrite(ByteData(ra.layout.colorTextureWidth * 4));
     final edges = step >= 3 && step <= 6;
@@ -472,7 +473,6 @@ class GpuRenderer(
               depthStencilAttachment: gpu.DepthStencilAttachment(
                 texture: shared.depth!,
                 depthClearValue: 0,
-                depthStoreAction: gpu.StoreAction.dontCare,
               ),
             ),
     );
@@ -542,7 +542,7 @@ class GpuRenderer(
       vertex.getUniformSlot('FrameInfo'),
       hostBuffer.emplace(ByteData(64)),
     );
-    pass.draw(4, instanceCount: 1);
+    pass.draw(4);
     commandBuffer.submit(completionCallback: completed);
   }
 
@@ -556,9 +556,7 @@ class GpuRenderer(
 
   /// Adds up coverage, for the edges' accumulation.
   static final _additive = gpu.ColorBlendEquation(
-    sourceColorBlendFactor: gpu.BlendFactor.one,
     destinationColorBlendFactor: gpu.BlendFactor.one,
-    sourceAlphaBlendFactor: gpu.BlendFactor.one,
     destinationAlphaBlendFactor: gpu.BlendFactor.one,
   );
 
@@ -571,12 +569,7 @@ class GpuRenderer(
   );
 
   /// Source over, with premultiplied colors.
-  static final _sourceOver = gpu.ColorBlendEquation(
-    sourceColorBlendFactor: gpu.BlendFactor.one,
-    destinationColorBlendFactor: gpu.BlendFactor.oneMinusSourceAlpha,
-    sourceAlphaBlendFactor: gpu.BlendFactor.one,
-    destinationAlphaBlendFactor: gpu.BlendFactor.oneMinusSourceAlpha,
-  );
+  static final _sourceOver = gpu.ColorBlendEquation();
 
   /// Sizes [slot]'s target and [shared]'s depth and accumulation to [width] x
   /// [height], and returns the target.
@@ -698,18 +691,20 @@ class GpuRenderer(
       throw StateError('Failed to upload a frame of ${frame.size} bytes');
     }
 
-    final w = ra.layout.colorTextureWidth, rowBytes = w * ra.layout.color;
-    final h = (frame.pathsCount + w) ~/ w, th = frame.texCount;
+    final w = ra.layout.colorTextureWidth;
+    final rowBytes = w * ra.layout.color;
+    final h = (frame.pathsCount + w) ~/ w;
+    final th = frame.texCount;
     if (slot.colors?.height != h + th) {
       slot.colors = context.createTexture(
         gpu.StorageMode.devicePrivate,
         w,
         h + th,
-        format: gpu.PixelFormat.r8g8b8a8UNormInt,
         enableRenderTargetUsage: false,
       );
     }
-    final data = slot.data!, colors = slot.colors!;
+    final data = slot.data!;
+    final colors = slot.colors!;
     gpu.BufferView view(int offset, int length) =>
         gpu.BufferView(staging, offsetInBytes: offset, lengthInBytes: length);
     final blit = context.createCommandBuffer()
@@ -750,7 +745,9 @@ enum _PassKind() {
 /// They are its target, the data and colors textures it reads, and the
 /// staging buffer they're uploaded through.
 class RenderTargets() {
-  gpu.Texture? target, data, colors;
+  gpu.Texture? target;
+  gpu.Texture? data;
+  gpu.Texture? colors;
   gpu.DeviceBuffer? staging;
 
   /// The depth texture that [target] renders with.
@@ -764,5 +761,6 @@ class RenderTargets() {
 ///
 /// Only a frame's own command buffers use them.
 class SharedTargets() {
-  gpu.Texture? depth, accumulation;
+  gpu.Texture? depth;
+  gpu.Texture? accumulation;
 }

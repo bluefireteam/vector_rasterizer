@@ -14,11 +14,12 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vector_rasterizer/vector_rasterizer.dart';
 import 'package:vector_rasterizer/src/canvas_renderer.dart';
 import 'package:vector_rasterizer/src/svg_paths/svg_paths.dart';
+import 'package:vector_rasterizer/vector_rasterizer.dart';
 
-const _width = 200, _height = 160;
+const _width = 200;
+const _height = 160;
 
 final _scene = CanvasScene(
   Uint8List.fromList(
@@ -129,7 +130,7 @@ void main() {
     });
   }
 
-  test('a scene\'s paths that overlap show through each other, unlike in a '
+  test("a scene's paths that overlap show through each other, unlike in a "
       'layer', () async {
     final faded = await _pixels(_run().draw);
     final layered = await _pixels((canvas) {
@@ -147,7 +148,7 @@ void main() {
     expect(_maxDiff(faded, layered), greaterThan(16));
   });
 
-  test('an entry whose opacity is 0 isn\'t added', () {
+  test("an entry whose opacity is 0 isn't added", () {
     final run = _renderer.beginFrame(_width, _height).addRun()
       ..add(_scene, 1, 0, 0, 1, 0, 0, opacity: 0);
     expect(run.isEmpty, isTrue);

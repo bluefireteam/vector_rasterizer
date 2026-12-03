@@ -1,25 +1,24 @@
 import 'dart:async';
 import 'dart:ffi';
-import 'dart:math' as math;
 import 'dart:io' show Platform;
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:ffi/ffi.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_gpu/gpu.dart' as gpu;
-
-import 'core.dart' as ra;
-import '../vector_rasterizer.dart';
-import 'atlas_pages.dart';
-import 'atlas_parts.dart';
-import 'canvas_paths.dart';
-import 'gpu_renderer.dart';
-import 'image_run.dart';
-import 'meshes.dart';
-import 'paths/scene_paths.dart';
-import 'format_probe.dart';
-import 'viewport_clip.dart';
+import 'package:vector_rasterizer/src/atlas_pages.dart';
+import 'package:vector_rasterizer/src/atlas_parts.dart';
+import 'package:vector_rasterizer/src/canvas_paths.dart';
+import 'package:vector_rasterizer/src/core.dart' as ra;
+import 'package:vector_rasterizer/src/format_probe.dart';
+import 'package:vector_rasterizer/src/gpu_renderer.dart';
+import 'package:vector_rasterizer/src/image_run.dart';
+import 'package:vector_rasterizer/src/meshes.dart';
+import 'package:vector_rasterizer/src/paths/scene_paths.dart';
+import 'package:vector_rasterizer/src/viewport_clip.dart';
+import 'package:vector_rasterizer/vector_rasterizer.dart';
 
 // The GPU renderer, and the entry points that both GPU renderers use into
 // the core (through FFI) and Flutter GPU. vector_rasterizer.dart imports this
@@ -114,7 +113,7 @@ VectorRasterizerSupport checkSupport(int textureWidth) {
   final gpu.GpuContext context;
   try {
     context = gpu.gpuContext;
-  } catch (e) {
+  } on Object catch (e) {
     contextError = '$e';
     return VectorRasterizerSupport.noFlutterGpu;
   }
@@ -133,7 +132,7 @@ VectorRasterizerSupport checkSupport(int textureWidth) {
         format: gpu.PixelFormat.r32g32b32a32Float,
         enableRenderTargetUsage: false,
       );
-    } catch (e) {
+    } on Object catch (e) {
       contextError = '$e';
       return VectorRasterizerSupport.smallTextures;
     }
@@ -224,7 +223,7 @@ FutureOr<String?> _probe(
       (failure) => failPixels ? 'forced to fail' : failure,
       onError: (Object e) => '$e',
     );
-  } catch (e) {
+  } on Object catch (e) {
     return '$e';
   }
 }
@@ -302,14 +301,15 @@ Future<String?> _checkPart(VectorRasterizerRunPart? part) async {
   }
   final ByteData? data;
   try {
-    data = await copy.toByteData(format: ui.ImageByteFormat.rawRgba);
+    data = await copy.toByteData();
   } finally {
     copy.dispose();
   }
   if (data == null) {
     return 'no readback';
   }
-  final s = part.source, d = part.destination;
+  final s = part.source;
+  final d = part.destination;
   return checkProbePixels(
     Uint8List.sublistView(data),
     4 * image.width,
@@ -336,7 +336,7 @@ Future<gpu.ShaderLibrary> _library() async {
   );
   if (library == null) {
     throw StateError(
-      'vector_rasterizer: can\'t load ${VectorRasterizer.shaderBundle}',
+      "vector_rasterizer: can't load ${VectorRasterizer.shaderBundle}",
     );
   }
   return library;
@@ -458,7 +458,7 @@ List<ra.PathDraw> _pathDraws(ScenePaths paths) => [
 /// Its targets have [samples] samples per pixel where offscreen MSAA is
 /// supported. Like [createRenderer], it's called only where the renderer is
 /// supported. On OpenGL ES, the renderer compiles its pipelines when it's
-/// created, and this completes after the GPU has run them ([MeshGpu.warmUp]).
+/// created, and this completes after the GPU has run them (`MeshGpu.warmUp`).
 /// After [timeout], it throws as [createRenderer] does.
 Future<VectorRasterizerRenderer> createMeshRenderer(
   int slots,
@@ -480,7 +480,10 @@ class AtlasScene(final ra.Scene scene) implements VectorRasterizerScene {
   VectorRasterizerBackend get backend => VectorRasterizerBackend.gpu;
 
   @override
-  final ui.Rect bounds, viewBox;
+  final ui.Rect bounds;
+
+  @override
+  final ui.Rect viewBox;
 
   @override
   int get pathCount => scene.count;
@@ -693,13 +696,17 @@ class AtlasFrame._(final AtlasRenderer _renderer)
     implements VectorRasterizerFrame {
   final List<AtlasRun> _runs = [];
   int _runCount = 0;
-  int _width = 0, _height = 0, _slot = 0;
-  bool _curves = true, _rendered = false;
+  int _width = 0;
+  int _height = 0;
+  int _slot = 0;
+  bool _curves = true;
+  bool _rendered = false;
 
   // The margin around each entry's bounds, for miters and antialiasing, and
   // the gap between parts in the atlas, so that filtering never reads a
   // neighboring part.
-  static const _margin = 2, _gap = 1;
+  static const _margin = 2;
+  static const _gap = 1;
 
   // For placing runs early: how many were placed, the sizes and images of
   // the pages used so far, and the position and height of the shelf being
@@ -707,7 +714,10 @@ class AtlasFrame._(final AtlasRenderer _renderer)
   int _placedCount = 0;
   final List<VectorRasterizerPixelSize> _placedSizes = [];
   final List<ui.Image> _placedImages = [];
-  int _placePage = 0, _placeX = 0, _placeY = 0, _placeShelf = 0;
+  int _placePage = 0;
+  int _placeX = 0;
+  int _placeY = 0;
+  int _placeShelf = 0;
 
   // The entries, in the order they were added. Per entry: its scene, its
   // transform (6 doubles: a b c d tx ty), its opacity, its color transform
@@ -747,7 +757,13 @@ class AtlasFrame._(final AtlasRenderer _renderer)
   int _nativeMatricesCapacity = 0;
 
   @override
-  int cpuMicros = 0, uploadMicros = 0, encodeMicros = 0;
+  int cpuMicros = 0;
+
+  @override
+  int uploadMicros = 0;
+
+  @override
+  int encodeMicros = 0;
 
   @override
   final List<VectorRasterizerPixelSize> pageSizes = [];
@@ -857,15 +873,16 @@ class AtlasFrame._(final AtlasRenderer _renderer)
       return;
     }
     // The box around the bounds' transformed corners, in the viewport.
-    final x0 = a * r.left + c * r.top + tx, y0 = b * r.left + d * r.top + ty;
-    final dxw = a * r.width,
-        dyw = b * r.width,
-        dxh = c * r.height,
-        dyh = d * r.height;
-    final minX = x0 + (dxw < 0 ? dxw : 0) + (dxh < 0 ? dxh : 0),
-        maxX = x0 + (dxw > 0 ? dxw : 0) + (dxh > 0 ? dxh : 0);
-    final minY = y0 + (dyw < 0 ? dyw : 0) + (dyh < 0 ? dyh : 0),
-        maxY = y0 + (dyw > 0 ? dyw : 0) + (dyh > 0 ? dyh : 0);
+    final x0 = a * r.left + c * r.top + tx;
+    final y0 = b * r.left + d * r.top + ty;
+    final dxw = a * r.width;
+    final dyw = b * r.width;
+    final dxh = c * r.height;
+    final dyh = d * r.height;
+    final minX = x0 + (dxw < 0 ? dxw : 0) + (dxh < 0 ? dxh : 0);
+    final maxX = x0 + (dxw > 0 ? dxw : 0) + (dxh > 0 ? dxh : 0);
+    final minY = y0 + (dyw < 0 ? dyw : 0) + (dyh < 0 ? dyh : 0);
+    final maxY = y0 + (dyw > 0 ? dyw : 0) + (dyh > 0 ? dyh : 0);
     if (minX < run._lx) {
       run._lx = minX;
     }
@@ -884,23 +901,25 @@ class AtlasFrame._(final AtlasRenderer _renderer)
       return;
     }
     const out = 2.0 * _margin;
-    final w = _width + out, h = _height + out, clip = run._clip;
+    final w = _width + out;
+    final h = _height + out;
+    final clip = run._clip;
     final lx = (minX.clamp(-out, w).floor() - _margin).clamp(
-          clip.left,
-          clip.right,
-        ),
-        ly = (minY.clamp(-out, h).floor() - _margin).clamp(
-          clip.top,
-          clip.bottom,
-        );
+      clip.left,
+      clip.right,
+    );
+    final ly = (minY.clamp(-out, h).floor() - _margin).clamp(
+      clip.top,
+      clip.bottom,
+    );
     final ux = (maxX.clamp(-out, w).ceil() + _margin).clamp(
-          clip.left,
-          clip.right,
-        ),
-        uy = (maxY.clamp(-out, h).ceil() + _margin).clamp(
-          clip.top,
-          clip.bottom,
-        );
+      clip.left,
+      clip.right,
+    );
+    final uy = (maxY.clamp(-out, h).ceil() + _margin).clamp(
+      clip.top,
+      clip.bottom,
+    );
     if (ux <= lx || uy <= ly) {
       return;
     }
@@ -1057,11 +1076,13 @@ class AtlasFrame._(final AtlasRenderer _renderer)
   /// instead of the page being as wide as the viewport.
   List<VectorRasterizerPixelSize> _pack({required bool assign}) {
     final maxSize = maxPageSize;
-    var area = 0, widest = 0;
+    var area = 0;
+    var widest = 0;
     for (final run in runs) {
       _group(run);
       for (var q = run._partStart; q < run._partStart + run._partCount; q++) {
-        final w = _parts[7 * q + 5], h = _parts[7 * q + 6];
+        final w = _parts[7 * q + 5];
+        final h = _parts[7 * q + 6];
         area += (w + _gap) * (h + _gap);
         if (w > widest) {
           widest = w;
@@ -1071,11 +1092,17 @@ class AtlasFrame._(final AtlasRenderer _renderer)
     const step = VectorRasterizerRenderer.atlasStep;
     final side = (math.sqrt(area).ceil() + step - 1) ~/ step * step;
     final shelfWidth = math.max(widest, math.min(side, maxSize));
-    var page = 0, x = 0, y = 0, shelfHeight = 0, pageWidth = 0, pageHeight = 0;
+    var page = 0;
+    var x = 0;
+    var y = 0;
+    var shelfHeight = 0;
+    var pageWidth = 0;
+    var pageHeight = 0;
     final pageExtents = <VectorRasterizerPixelSize>[];
     for (final run in runs) {
       for (final q in _tallestFirst(run)) {
-        final w = _parts[7 * q + 5], h = _parts[7 * q + 6];
+        final w = _parts[7 * q + 5];
+        final h = _parts[7 * q + 6];
         if (x > 0 && x + w > shelfWidth) {
           x = 0;
           y += shelfHeight + _gap;
@@ -1122,10 +1149,13 @@ class AtlasFrame._(final AtlasRenderer _renderer)
     _placedCount++;
     _group(run);
     for (final q in _tallestFirst(run)) {
-      final w = _parts[7 * q + 5], h = _parts[7 * q + 6];
+      final w = _parts[7 * q + 5];
+      final h = _parts[7 * q + 6];
       while (true) {
         final (width: tw, height: th) = _placedPage(_placePage, w, h);
-        var x = _placeX, y = _placeY, shelf = _placeShelf;
+        var x = _placeX;
+        var y = _placeY;
+        var shelf = _placeShelf;
         if (x > 0 && x + w > tw) {
           x = 0;
           y += shelf + _gap;
@@ -1156,7 +1186,8 @@ class AtlasFrame._(final AtlasRenderer _renderer)
     if (p < _placedSizes.length) {
       return _placedSizes[p];
     }
-    final renderer = _renderer, sizes = renderer._sizes;
+    final renderer = _renderer;
+    final sizes = renderer._sizes;
     // A page that no earlier frame sized starts at least as large as the
     // viewport, so a first frame's runs don't spread over many pages. It
     // shrinks to what frames need at the end of a window ([AtlasPages]).
@@ -1222,12 +1253,16 @@ class AtlasFrame._(final AtlasRenderer _renderer)
       if (q < 0 || _parts[7 * q] != page) {
         continue;
       }
-      final ax = _parts[7 * q + 1], ay = _parts[7 * q + 2];
-      final vx = _parts[7 * q + 3], vy = _parts[7 * q + 4];
-      final w = _parts[7 * q + 5], h = _parts[7 * q + 6];
-      final ox = (ax - vx).toDouble(),
-          oy = (textureHeight - ay + vy).toDouble();
-      final o = n++ * ra.SceneList.entrySize, k = 6 * i;
+      final ax = _parts[7 * q + 1];
+      final ay = _parts[7 * q + 2];
+      final vx = _parts[7 * q + 3];
+      final vy = _parts[7 * q + 4];
+      final w = _parts[7 * q + 5];
+      final h = _parts[7 * q + 6];
+      final ox = (ax - vx).toDouble();
+      final oy = (textureHeight - ay + vy).toDouble();
+      final o = n++ * ra.SceneList.entrySize;
+      final k = 6 * i;
       bytes
         ..setInt64(o, _scenes[i].address, Endian.host)
         ..setFloat32(o + ra.SceneList.entryCtm, _ctms[k], Endian.host)
@@ -1286,10 +1321,15 @@ class AtlasFrame._(final AtlasRenderer _renderer)
       return null;
     }
     final th = pageSizes[_parts[7 * q]].height;
-    final ax = _parts[7 * q + 1], ay = _parts[7 * q + 2];
-    final vx = _parts[7 * q + 3], vy = _parts[7 * q + 4];
-    final w = _parts[7 * q + 5], h = _parts[7 * q + 6];
-    final ox = (ax - vx).toDouble(), oy = (th - ay + vy).toDouble(), k = 6 * i;
+    final ax = _parts[7 * q + 1];
+    final ay = _parts[7 * q + 2];
+    final vx = _parts[7 * q + 3];
+    final vy = _parts[7 * q + 4];
+    final w = _parts[7 * q + 5];
+    final h = _parts[7 * q + 6];
+    final ox = (ax - vx).toDouble();
+    final oy = (th - ay + vy).toDouble();
+    final k = 6 * i;
     final f = Float32List.fromList([
       _ctms[k],
       -_ctms[k + 1],
@@ -1353,13 +1393,17 @@ class AtlasRun._(final AtlasFrame _frame, @override final int index)
   // clip, widened by the margin, leaves it. Its first and last entries that
   // have a rectangle, or -1. After grouping, the range of its parts among the
   // frame's.
-  double _lx = double.infinity,
-      _ly = double.infinity,
-      _ux = double.negativeInfinity,
-      _uy = double.negativeInfinity;
+  double _lx = double.infinity;
+  double _ly = double.infinity;
+  double _ux = double.negativeInfinity;
+  double _uy = double.negativeInfinity;
   PixelRect _clip = (left: 0, top: 0, right: 0, bottom: 0);
-  int _first = -1, _last = -1, _partStart = 0, _partCount = 0;
-  bool _grouped = false, _placed = false;
+  int _first = -1;
+  int _last = -1;
+  int _partStart = 0;
+  int _partCount = 0;
+  bool _grouped = false;
+  bool _placed = false;
 
   @override
   List<VectorRasterizerRunPart> parts = const [];

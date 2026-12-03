@@ -3,14 +3,13 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_gpu/gpu.dart' as gpu;
-
-import 'core.dart' as ra;
-import '../vector_rasterizer.dart';
-import 'atlas.dart' show maxPageSize;
-import 'atlas_pages.dart';
-import 'image_run.dart';
-import 'mesh_gpu.dart';
-import 'viewport_clip.dart';
+import 'package:vector_rasterizer/src/atlas.dart' show maxPageSize;
+import 'package:vector_rasterizer/src/atlas_pages.dart';
+import 'package:vector_rasterizer/src/core.dart' as ra;
+import 'package:vector_rasterizer/src/image_run.dart';
+import 'package:vector_rasterizer/src/mesh_gpu.dart';
+import 'package:vector_rasterizer/src/viewport_clip.dart';
+import 'package:vector_rasterizer/vector_rasterizer.dart';
 
 // The mesh renderer. It imports SVGs and plain paths once into meshes, whose
 // triangles stay in GPU buffers. Each frame, it draws the scenes added to
@@ -42,7 +41,10 @@ class MeshScene(ra.Mesh mesh) implements VectorRasterizerScene {
   VectorRasterizerBackend get backend => VectorRasterizerBackend.mesh;
 
   @override
-  final ui.Rect bounds, viewBox;
+  final ui.Rect bounds;
+
+  @override
+  final ui.Rect viewBox;
 
   /// The number of the mesh's [ra.Mesh.paths], which includes a glow's halos
   /// and cores.
@@ -144,8 +146,10 @@ class MeshRenderer(
     step: MeshGpu.targetStep,
     shrinkBelow: shrinkBelow,
   );
-  int _frames = 0, _resizes = 0;
-  bool _disposed = false, _trimPending = false;
+  int _frames = 0;
+  int _resizes = 0;
+  bool _disposed = false;
+  bool _trimPending = false;
 
   /// The single frame, which every [beginFrame] reuses.
   late final MeshFrame _frame = MeshFrame._(this);
@@ -253,7 +257,11 @@ class MeshRenderer(
 class MeshFrame._(final MeshRenderer _renderer)
     implements VectorRasterizerFrame {
   final List<MeshRun> _runs = [];
-  int _runCount = 0, _width = 0, _height = 0, _slot = 0, _frame = 0;
+  int _runCount = 0;
+  int _width = 0;
+  int _height = 0;
+  int _slot = 0;
+  int _frame = 0;
   bool _rendered = false;
 
   // The margin around a run's entries' bounds, in pixels.
@@ -282,7 +290,13 @@ class MeshFrame._(final MeshRenderer _renderer)
   Float32List _records = Float32List(MeshGpu.instanceFloats * 256);
 
   @override
-  int cpuMicros = 0, uploadMicros = 0, encodeMicros = 0;
+  int cpuMicros = 0;
+
+  @override
+  int uploadMicros = 0;
+
+  @override
+  int encodeMicros = 0;
 
   /// The sizes of the runs' targets.
   @override
@@ -368,15 +382,19 @@ class MeshFrame._(final MeshRenderer _renderer)
     if (r.isEmpty && !buffers.stroked) {
       return;
     }
-    double minX, minY, maxX, maxY;
+    double minX;
+    double minY;
+    double maxX;
+    double maxY;
     var wholeViewport = false;
     if (g == 0 && h == 0 && w == 1) {
       // The bounds' corners through the transform, in the viewport.
-      final x0 = a * r.left + c * r.top + tx, y0 = b * r.left + d * r.top + ty;
-      final dxw = a * r.width,
-          dyw = b * r.width,
-          dxh = c * r.height,
-          dyh = d * r.height;
+      final x0 = a * r.left + c * r.top + tx;
+      final y0 = b * r.left + d * r.top + ty;
+      final dxw = a * r.width;
+      final dyw = b * r.width;
+      final dxh = c * r.height;
+      final dyh = d * r.height;
       minX = x0 + (dxw < 0 ? dxw : 0) + (dxh < 0 ? dxh : 0);
       maxX = x0 + (dxw > 0 ? dxw : 0) + (dxh > 0 ? dxh : 0);
       minY = y0 + (dyw < 0 ? dyw : 0) + (dyh < 0 ? dyh : 0);
@@ -399,7 +417,8 @@ class MeshFrame._(final MeshRenderer _renderer)
           behind++;
           continue;
         }
-        final px = (a * x + c * y + tx) / q, py = (b * x + d * y + ty) / q;
+        final px = (a * x + c * y + tx) / q;
+        final py = (b * x + d * y + ty) / q;
         if (px < minX) {
           minX = px;
         }
@@ -489,15 +508,17 @@ class MeshFrame._(final MeshRenderer _renderer)
       return;
     }
     final clip = run._clip;
-    final lx = (run._lx.floor() - _margin).clamp(clip.left, clip.right),
-        ly = (run._ly.floor() - _margin).clamp(clip.top, clip.bottom);
-    final ux = (run._ux.ceil() + _margin).clamp(clip.left, clip.right),
-        uy = (run._uy.ceil() + _margin).clamp(clip.top, clip.bottom);
-    final w = ux - lx, h = uy - ly;
+    final lx = (run._lx.floor() - _margin).clamp(clip.left, clip.right);
+    final ly = (run._ly.floor() - _margin).clamp(clip.top, clip.bottom);
+    final ux = (run._ux.ceil() + _margin).clamp(clip.left, clip.right);
+    final uy = (run._uy.ceil() + _margin).clamp(clip.top, clip.bottom);
+    final w = ux - lx;
+    final h = uy - ly;
     if (w <= 0 || h <= 0) {
       return;
     }
-    final renderer = _renderer, targets = renderer._targets[_slot];
+    final renderer = _renderer;
+    final targets = renderer._targets[_slot];
     final index = _placed.length;
     if (index == targets.length) {
       targets.add(MeshTarget());
@@ -533,7 +554,8 @@ class MeshFrame._(final MeshRenderer _renderer)
   void render() {
     _checkOpen();
     _rendered = true;
-    final renderer = _renderer, gpu = renderer._gpu;
+    final renderer = _renderer;
+    final gpu = renderer._gpu;
     final watch = Stopwatch()..start();
     for (final run in runs) {
       if (!run._placed) {
@@ -588,13 +610,14 @@ class MeshFrame._(final MeshRenderer _renderer)
         gpu.beginPass(run._target!, buffer);
         final entries = run._entries;
         for (var j = 0; j < entries.length;) {
-          final scene = _scenes[entries[j]], buffers = scene._buffers;
-          final opaque = buffers?.opaque ?? false,
-              strips = buffers?.stripIndices != null,
-              gradients = buffers?.gradients ?? false;
+          final scene = _scenes[entries[j]];
+          final buffers = scene._buffers;
+          final opaque = buffers?.opaque ?? false;
+          final strips = buffers?.stripIndices != null;
+          final gradients = buffers?.gradients ?? false;
           final merges = opaque && !strips && !gradients;
-          final splits = (opaque || strips) && !merges,
-              transformed = gradients && _colorTransforms[entries[j]] != null;
+          final splits = (opaque || strips) && !merges;
+          final transformed = gradients && _colorTransforms[entries[j]] != null;
           var keeps = splits && _keepsAlpha(entries[j]);
           var n = 1;
           if (merges) {
@@ -661,8 +684,13 @@ class MeshFrame._(final MeshRenderer _renderer)
   /// x - ox is ((a - ox g) x + (c - ox h) y + tx - ox w) divided by the
   /// third row, g x + h y + w, and likewise for y.
   void _write(int k, int i, double ox, double oy) {
-    final o = MeshGpu.instanceFloats * k, t = 9 * i, r = _records, m = _ctms;
-    final g = m[t + 6], h = m[t + 7], w = m[t + 8];
+    final o = MeshGpu.instanceFloats * k;
+    final t = 9 * i;
+    final r = _records;
+    final m = _ctms;
+    final g = m[t + 6];
+    final h = m[t + 7];
+    final w = m[t + 8];
     r
       ..[o] = m[t] - ox * g
       ..[o + 1] = m[t + 2] - ox * h
@@ -673,7 +701,8 @@ class MeshFrame._(final MeshRenderer _renderer)
       ..[o + 8] = g
       ..[o + 9] = h
       ..[o + 10] = w;
-    final s = _opacities[i], c = _colorTransforms[i]?.values;
+    final s = _opacities[i];
+    final c = _colorTransforms[i]?.values;
     for (var j = 0; j < 16; j++) {
       r[o + 12 + j] = (c == null ? (j % 5 == 0 ? 1.0 : 0.0) : c[j]) * s;
     }
@@ -682,9 +711,9 @@ class MeshFrame._(final MeshRenderer _renderer)
   /// Returns whether the instance records at [a] and [b] have the same color
   /// transform rows, scaled by their opacity.
   bool _sameRows(int a, int b) {
-    final r = _records,
-        i = MeshGpu.instanceFloats * a + 12,
-        k = MeshGpu.instanceFloats * b + 12;
+    final r = _records;
+    final i = MeshGpu.instanceFloats * a + 12;
+    final k = MeshGpu.instanceFloats * b + 12;
     for (var j = 0; j < 16; j++) {
       if (r[i + j] != r[k + j]) {
         return false;
@@ -743,13 +772,14 @@ class MeshRun._(final MeshFrame _frame, @override final int index)
   // clip leaves it, margin included. After it's placed, its target and its
   // position in the viewport.
   final List<int> _entries = [];
-  double _lx = double.infinity,
-      _ly = double.infinity,
-      _ux = double.negativeInfinity,
-      _uy = double.negativeInfinity;
+  double _lx = double.infinity;
+  double _ly = double.infinity;
+  double _ux = double.negativeInfinity;
+  double _uy = double.negativeInfinity;
   PixelRect _clip = (left: 0, top: 0, right: 0, bottom: 0);
   MeshTarget? _target;
-  int _x = 0, _y = 0;
+  int _x = 0;
+  int _y = 0;
   bool _placed = false;
 
   @override

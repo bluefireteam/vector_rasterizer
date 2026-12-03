@@ -12,8 +12,8 @@ import 'dart:typed_data';
 
 import 'package:flutter_gpu/gpu.dart' as gpu;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vector_rasterizer/vector_rasterizer.dart';
 import 'package:vector_rasterizer/src/atlas.dart';
+import 'package:vector_rasterizer/vector_rasterizer.dart';
 
 /// Returns a scene of a [width] × [height] rectangle.
 VectorRasterizerScene _rect(int width, int height) => parseScene(
@@ -43,7 +43,8 @@ void main() {
       ),
     );
     final renderer = AtlasRenderer.debug(library!);
-    final tall = _rect(500, 600), short = _rect(500, 40);
+    final tall = _rect(500, 600);
+    final short = _rect(500, 40);
     addTearDown(() {
       renderer.dispose();
       tall.dispose();

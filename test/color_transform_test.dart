@@ -12,11 +12,12 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vector_rasterizer/vector_rasterizer.dart';
 import 'package:vector_rasterizer/src/canvas_renderer.dart';
 import 'package:vector_rasterizer/src/svg_paths/svg_paths.dart';
+import 'package:vector_rasterizer/vector_rasterizer.dart';
 
-const _width = 200, _height = 160;
+const _width = 200;
+const _height = 160;
 
 // A fill, a translucent stroke over it, and a gradient that fades, over both.
 final _scene = CanvasScene(
@@ -155,7 +156,10 @@ void main() {
       List<double> m(ui.BlendMode mode) =>
           _rounded(VectorRasterizerColorTransform.mode(c, mode)!.values);
       double r(double v) => (v * 1000).roundToDouble() / 1000;
-      final t = 0x80 / 255, rt = r(t), gt = r(t * 0x80 / 255), st = r(1 - t);
+      const t = 0x80 / 255;
+      final rt = r(t);
+      final gt = r(t * 0x80 / 255);
+      final st = r(1 - t);
       expect(m(ui.BlendMode.srcATop), [
         st, 0, 0, rt, 0, st, 0, gt, 0, 0, st, 0, 0, 0, 0, 1, //
       ]);

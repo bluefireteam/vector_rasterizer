@@ -45,8 +45,8 @@ class _SvgPainter(
   @override
   void paint(Canvas canvas, Size size) {
     // The frame's viewport is in device pixels, with y down.
-    final width = (size.width * ratio).ceil(),
-        height = (size.height * ratio).ceil();
+    final width = (size.width * ratio).ceil();
+    final height = (size.height * ratio).ceil();
     final rect = scene.rect;
     if (width == 0 || height == 0 || rect.isEmpty) {
       return;

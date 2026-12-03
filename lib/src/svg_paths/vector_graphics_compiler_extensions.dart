@@ -2,7 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:vector_graphics_compiler/vector_graphics_compiler.dart';
 
-import 'svg_paths.dart';
+import 'package:vector_rasterizer/src/svg_paths/svg_paths.dart';
 
 // Converts vector_graphics_compiler's types to dart:ui's, with an opacity
 // multiplied into the paints' colors.
@@ -230,7 +230,10 @@ extension PathConverter on Path {
   /// area paints nothing. A canvas, on Skia and Impeller, paints a hairline
   /// instead.
   bool get hasArea {
-    double x0 = 0, y0 = 0, dx = 0, dy = 0;
+    double x0 = 0;
+    double y0 = 0;
+    double dx = 0;
+    double dy = 0;
     var direction = false;
     // Whether (x, y) lies off the line through the contour's first two
     // distinct points, by more than a millionth of the distance between them.

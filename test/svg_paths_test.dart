@@ -12,8 +12,8 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vector_rasterizer/vector_rasterizer.dart';
 import 'package:vector_rasterizer/src/svg_paths/svg_paths.dart';
+import 'package:vector_rasterizer/vector_rasterizer.dart';
 
 /// Returns an SVG of [body], 100 by 100 unless [root] sets other attributes.
 String svg(
@@ -177,12 +177,13 @@ void main() {
   group('skipped by the core as by vector_graphics_compiler', () {
     // The ghost shows only if its element isn't skipped. The other shape
     // always shows.
-    const ghost = '<rect width="10" height="10"/>',
-        drawn = '<rect x="50" y="50" width="10" height="10" fill="blue"/>',
-        gradient =
-            '<linearGradient id="g"><stop offset="0" stop-color="red"/>'
-            '<stop offset="1" stop-color="green"/></linearGradient>',
-        painted = '<rect x="20" y="20" width="10" height="10" fill="url(#g)"/>';
+    const ghost = '<rect width="10" height="10"/>';
+    const drawn = '<rect x="50" y="50" width="10" height="10" fill="blue"/>';
+    const gradient =
+        '<linearGradient id="g"><stop offset="0" stop-color="red"/>'
+        '<stop offset="1" stop-color="green"/></linearGradient>';
+    const painted =
+        '<rect x="20" y="20" width="10" height="10" fill="url(#g)"/>';
     const only = ui.Rect.fromLTRB(50, 50, 60, 60);
     final cases = <String, ({String body, ui.Rect bounds})>{
       for (final element in [
@@ -209,7 +210,7 @@ void main() {
         body: '<mask id="m">$gradient$ghost</mask>$painted$drawn',
         bounds: const ui.Rect.fromLTRB(20, 20, 60, 60),
       ),
-      'a gradient in an element it doesn\'t handle, not used': (
+      "a gradient in an element it doesn't handle, not used": (
         body: '<foo>$gradient</foo>$painted$drawn',
         bounds: only,
       ),
@@ -217,7 +218,7 @@ void main() {
         body: '<a stroke="red" stroke-width="10">$drawn</a>',
         bounds: const ui.Rect.fromLTRB(45, 45, 65, 65),
       ),
-      'a comment\'s clip, as recycle.svg\'s': (
+      "a comment's clip, as recycle.svg's": (
         body: '<!-- <clipPath id="c">$ghost</clipPath> -->$drawn',
         bounds: only,
       ),
@@ -271,7 +272,7 @@ void main() {
       );
     });
 
-    test('in gradients\' colours', () {
+    test("in gradients' colours", () {
       final paths = SvgPaths(
         svg(
           '<defs><linearGradient id="g"><stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/>'
@@ -285,7 +286,7 @@ void main() {
   });
 
   group('merging', () {
-    test('consecutive paths with one paint whose bounds don\'t overlap', () {
+    test("consecutive paths with one paint whose bounds don't overlap", () {
       final source = svg(
         '<rect width="10" height="10" fill="red"/><rect x="20" width="10" height="10" fill="red"/>'
         '<rect x="25" width="10" height="10" fill="red"/><rect x="50" width="10" height="10" fill="blue"/>',
@@ -308,7 +309,7 @@ void main() {
   });
 
   group('skipped', () {
-    test('masks\' own shapes, but not their content', () {
+    test("masks' own shapes, but not their content", () {
       final paths = SvgPaths(
         svg(
           '<defs><mask id="m"><rect width="50" height="50" fill="white"/></mask></defs>'
@@ -322,7 +323,7 @@ void main() {
       );
     });
 
-    test('patterns\' tiles and the shapes painted with them', () {
+    test("patterns' tiles and the shapes painted with them", () {
       final paths = SvgPaths(
         svg(
           '<defs><pattern id="p" width="10" height="10" '
@@ -336,7 +337,7 @@ void main() {
     });
   });
 
-  test('a stroke of width 0 isn\'t drawn', () {
+  test("a stroke of width 0 isn't drawn", () {
     final (:core, :canvas) = scenes(
       svg(
         '<path d="M10,10 L90,90" fill="none" stroke="black" stroke-width="0"/>',
@@ -346,7 +347,7 @@ void main() {
     expect(canvas.pathCount, 0);
   });
 
-  test('paths without an area aren\'t filled', () {
+  test("paths without an area aren't filled", () {
     int draws(String body) => scenes(svg(body)).canvas.pathCount;
     // A canvas would paint these fills as hairlines.
     expect(draws('<path d="M10,10 L90,90"/>'), 0);
@@ -360,7 +361,7 @@ void main() {
     expect(draws('<path d="M10,10 L90,90 M10,90 L90,90 L90,10"/>'), 1);
   });
 
-  test('a canvas scene can\'t be drawn by a GPU run, nor a GPU scene by a '
+  test("a canvas scene can't be drawn by a GPU run, nor a GPU scene by a "
       'canvas run', () async {
     final (:core, :canvas) = scenes(svg('<rect width="10" height="10"/>'));
     final renderer = await VectorRasterizerRenderer.create(
