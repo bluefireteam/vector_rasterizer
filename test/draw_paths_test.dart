@@ -40,7 +40,6 @@ void main() {
       backend: VectorRasterizerBackend.canvas,
     );
     final renderer = await VectorRasterizerRenderer.create(
-      slots: 1,
       backend: VectorRasterizerBackend.canvas,
     );
     final frame = renderer.beginFrame(_size, _size);

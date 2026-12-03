@@ -855,10 +855,20 @@ ui.Rect _drawnRect(ui.Rect viewBox, ui.Rect bounds) =>
 ///
 /// A GPU renderer keeps [slots] frames in flight, each with its own atlas
 /// textures. So a frame's images stay valid until [slots] frames later, when
-/// the renderer renders into those textures again. Two slots are enough for
-/// frames drawn as they're built, because Flutter rasterizes a frame before
-/// it builds the one after next. An app that takes an image of a frame
-/// later, such as with `RepaintBoundary.toImage` after the frame, needs 3.
+/// the renderer renders into those textures again. Flutter often builds a
+/// frame before it has rasterized the last one, so [create] needs at least
+/// 2 slots. Two are enough for frames drawn as they're built, because
+/// Flutter rasterizes a frame before it builds the one after next. An app
+/// that takes an image of a frame later, such as with
+/// `RepaintBoundary.toImage` after the frame, needs 3.
+///
+/// A GPU run's [VectorRasterizerRun.draw] draws the atlas textures without
+/// copying them. So a picture or layer that draws a GPU run shows its pixels
+/// only until [slots] frames later. Draw the runs again in each frame: a
+/// picture that the app keeps, or a layer that Flutter keeps without
+/// repainting, such as under a `RepaintBoundary` whose child doesn't
+/// repaint, would then show other runs' pixels. Canvas runs draw paths, so
+/// they're not affected.
 abstract class VectorRasterizerRenderer() {
   /// Creates a renderer for [backend].
   ///
@@ -889,8 +899,8 @@ abstract class VectorRasterizerRenderer() {
     VectorRasterizerBackend gpu = VectorRasterizerBackend.gpu,
     int meshSamples = 4,
   }) async {
-    if (slots < 1) {
-      throw ArgumentError.value(slots, 'slots', 'At least 1');
+    if (slots < 2) {
+      throw ArgumentError.value(slots, 'slots', 'At least 2');
     }
     if (meshSamples != 1 && meshSamples != 4) {
       throw ArgumentError.value(meshSamples, 'meshSamples', 'Either 1 or 4');
@@ -1412,6 +1422,11 @@ abstract class VectorRasterizerRun() {
   ///
   /// A canvas run draws its entries as they are when it's drawn, so draw it
   /// before the next [VectorRasterizerRenderer.beginFrame].
+  ///
+  /// A GPU run draws its parts' images without copying them, so what it
+  /// draws stays valid only until [VectorRasterizerRenderer.slots] frames
+  /// later. Draw it into each frame's picture rather than keeping a picture
+  /// or layer that draws it.
   ///
   /// [filterQuality] sets how a GPU run's image is sampled. The default,
   /// [ui.FilterQuality.none], takes the nearest pixel, which suits drawing
