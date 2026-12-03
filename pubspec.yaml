@@ -1,0 +1,66 @@
+name: vector_rasterizer
+description: "Rasterizer's C++ core, built by a build hook and driven through Dart FFI, rendering SVG scenes with Flutter GPU, with a dart:ui Canvas fallback."
+version: 0.1.0-dev.0
+repository: https://github.com/bluefireteam/vector_rasterizer
+issue_tracker: https://github.com/bluefireteam/vector_rasterizer/issues
+publish_to: none
+topics:
+  - svg
+  - gpu
+  - vector-graphics
+  - ffi
+
+workspace:
+  - example
+
+environment:
+  sdk: ^3.13.0
+  flutter: ">=3.47.0"
+
+dependencies:
+  code_assets: ">=1.2.1 <3.0.0"
+  ffi: ^2.2.0
+  flutter:
+    sdk: flutter
+  flutter_gpu:
+    sdk: flutter
+  flutter_gpu_shaders: ^0.5.2
+  hooks: ^2.2.0
+  logging: ^1.3.0
+  native_toolchain_c: ^0.19.3
+  # The canvas renderer's SVG parser, pure Dart, so also on web.
+  vector_graphics_compiler: ^1.3.7
+  vector_math: ^2.4.4
+  xml: ">=6.3.0 <8.0.0"
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
+  melos: ^8.9.0
+  test: ^1.28.0
+
+flutter:
+  # Android only, for the manifest that turns on Flutter GPU: the native code is built by hook/build.dart.
+  plugin:
+    platforms:
+      android:
+        ffiPlugin: true
+  assets:
+    # Written by hook/build.dart, and loaded as packages/vector_rasterizer/build/shaderbundles/rasterizer.shaderbundle.
+    # The web has no Flutter GPU, so web builds leave it out.
+    - path: build/shaderbundles/rasterizer.shaderbundle
+      platforms: [android, ios, linux, macos, windows]
+
+melos:
+  useRootAsPackage: true
+  scripts:
+    lint:all:
+      steps:
+        - melos analyze
+        - format
+      description: Run all static analysis checks.
+
+    format-check:
+      run: melos exec dart format . --set-exit-if-changed
+      description: Run `dart format` checks for all packages.

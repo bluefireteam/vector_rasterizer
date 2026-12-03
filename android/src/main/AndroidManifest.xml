@@ -1,0 +1,9 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Turns on Flutter GPU, which vector_rasterizer renders with. It doesn't ask for Impeller's Vulkan backend, which apps
+             can do with io.flutter.embedding.android.ImpellerBackend set to vulkan, in debug and profile builds only:
+             without it, Android may use OpenGL ES, where vector_rasterizer's GPU renderers draw too, unless the app turns
+             VectorRasterizer.allowOpenGles off, and then its canvas renderer does -->
+        <meta-data android:name="io.flutter.embedding.android.EnableFlutterGPU" android:value="true" />
+    </application>
+</manifest>
