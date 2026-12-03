@@ -301,7 +301,6 @@ class GpuRenderer(
           gpu.ColorAttachment(texture: target, loadAction: gpu.LoadAction.load),
           depthStencilAttachment: gpu.DepthStencilAttachment(
             texture: depth,
-            depthClearValue: 0,
           ),
         ),
       );
@@ -429,7 +428,7 @@ class GpuRenderer(
     final done = Completer<void>();
     for (var step = 0; step < 8; step++) {
       // Command buffers run in order, so the last one runs after the others.
-      _warmUp(step, step == 7 ? (_) => done.complete() : null);
+      _warmUp(step, step == 7 ? done.complete : null);
     }
     return done.future;
   }
@@ -438,7 +437,8 @@ class GpuRenderer(
   /// [completed] after the GPU has run the draw.
   ///
   /// Each step must set the same states that [render] sets for that draw.
-  void _warmUp(int step, [void Function(bool success)? completed]) {
+  void _warmUp(int step, [void Function()? completed]) {
+    final callback = completed == null ? null : (bool _) => completed();
     final slot = _warmSlot ??= RenderTargets();
     final shared = _warmShared ??= SharedTargets();
     _ensureTargets(slot, shared, 4, 4);
@@ -472,7 +472,6 @@ class GpuRenderer(
               ),
               depthStencilAttachment: gpu.DepthStencilAttachment(
                 texture: shared.depth!,
-                depthClearValue: 0,
               ),
             ),
     );
@@ -489,7 +488,7 @@ class GpuRenderer(
         hostBuffer.emplace(ByteData(16)),
       );
       pass.draw(4);
-      commandBuffer.submit(completionCallback: completed);
+      commandBuffer.submit(completionCallback: callback);
       return;
     }
     final (pipeline, vertex) = switch (step) {
@@ -543,7 +542,7 @@ class GpuRenderer(
       hostBuffer.emplace(ByteData(64)),
     );
     pass.draw(4);
-    commandBuffer.submit(completionCallback: completed);
+    commandBuffer.submit(completionCallback: callback);
   }
 
   RenderTargets? _warmSlot;
