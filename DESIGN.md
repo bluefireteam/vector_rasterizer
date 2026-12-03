@@ -35,7 +35,7 @@ with no other draw between them.
   format is only a fallback, on OpenGL ES drivers that can't make or draw `r32Float` correctly.
 - **2 frames in flight** by default (`slots`). Flutter GPU has no fences to wait on, so the renderer can't tell when
   the GPU is done with a frame's textures. Flutter often starts building the next frame before the last one has
-  rasterized, but it rasterizes each frame before it builds the one after next.
+  rasterized, but it rasterizes each frame before it builds the one after next. So `create` rejects 1 slot.
   Under GPU load, Flutter's frame timings showed this on macOS, an iPhone, and the emulator's Vulkan and OpenGL ES. Two
   frames use less memory than three, at the same frame rate. An app that takes an image of a frame after drawing it,
   such as with `RepaintBoundary.toImage`, needs 3.

@@ -41,7 +41,6 @@ void main() {
   late final VectorRasterizerRenderer renderer;
   setUpAll(
     () async => renderer = await VectorRasterizerRenderer.create(
-      slots: 1,
       backend: VectorRasterizerBackend.canvas,
     ),
   );

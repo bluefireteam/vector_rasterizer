@@ -6,7 +6,8 @@
 // Each GPU renderer has its own support and state. Without a GPU, scenes and
 // renderers made for either one draw with the canvas renderer. The mesh
 // renderer needs a maximum size, and 1 or 4 samples, even when it isn't
-// picked. Mesh scenes are made without a GPU, which they need only once drawn.
+// picked. Every renderer needs at least 2 slots. Mesh scenes are made without
+// a GPU, which they need only once drawn.
 import 'dart:convert';
 import 'dart:typed_data';
 import 'dart:ui';
@@ -76,6 +77,20 @@ void main() {
         gpu: VectorRasterizerBackend.mesh,
         meshSamples: samples,
       )).dispose();
+    }
+  });
+
+  test('renderers need at least 2 slots, even where a canvas renderer is the '
+      'one chosen', () async {
+    for (final backend in [null, VectorRasterizerBackend.canvas]) {
+      for (final slots in [0, 1]) {
+        await expectLater(
+          VectorRasterizerRenderer.create(slots: slots, backend: backend),
+          throwsArgumentError,
+        );
+      }
+      // The default, 2 slots.
+      (await VectorRasterizerRenderer.create(backend: backend)).dispose();
     }
   });
 
