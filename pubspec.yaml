@@ -53,6 +53,16 @@ flutter:
 
 melos:
   useRootAsPackage: true
+
+  command:
+    version:
+      # Only allow versioning to happen on main branch.
+      branch: main
+      # Generates a link to a prefilled GitHub release creation page.
+      releaseUrl: true
+      includeCommitId: true
+      linkToCommits: true
+
   scripts:
     lint:all:
       steps:
@@ -63,3 +73,9 @@ melos:
     format-check:
       run: melos exec dart format . --set-exit-if-changed
       description: Run `dart format` checks for all packages.
+
+    test:
+      run: melos exec -c 1 -- flutter test
+      packageFilters:
+        dirExists: test
+      description: Run `flutter test` for all packages with tests.
