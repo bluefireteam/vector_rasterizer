@@ -5,12 +5,11 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart'
     show kIsWasm, kIsWeb, visibleForTesting;
-
-import '../vector_rasterizer.dart';
-import 'canvas_paths.dart';
-import 'paths/scene_paths.dart';
-import 'svg_paths/svg_paths.dart';
-import 'viewport_clip.dart';
+import 'package:vector_rasterizer/src/canvas_paths.dart';
+import 'package:vector_rasterizer/src/paths/scene_paths.dart';
+import 'package:vector_rasterizer/src/svg_paths/svg_paths.dart';
+import 'package:vector_rasterizer/src/viewport_clip.dart';
+import 'package:vector_rasterizer/vector_rasterizer.dart';
 
 /// A scene that the canvas renderer draws with dart:ui: an SVG parsed in
 /// Dart, or plain paths.
@@ -146,7 +145,9 @@ class CanvasFrame._(final CanvasRenderer _renderer)
   /// The runs, reused from frame to frame. The first [_runCount] are this
   /// frame's.
   final List<CanvasRun> _runs = [];
-  int _runCount = 0, _width = 0, _height = 0;
+  int _runCount = 0;
+  int _width = 0;
+  int _height = 0;
   bool _rendered = false;
 
   // The runs from [_runCount] up to this one may still hold the scenes of
@@ -378,7 +379,7 @@ class CanvasRun._(final CanvasFrame _frame, @override final int index)
     // CanvasKit drops some pictures drawn near the viewport's clip edge, even
     // though they lie inside it, so on CanvasKit the run draws without that
     // clip. A WebAssembly build uses skwasm, which draws them.
-    final clipped = !kIsWeb || kIsWasm;
+    const clipped = !kIsWeb || kIsWasm;
     final bounds = paint == null ? null : _layerBounds(paint, scale);
     if (bounds != null) {
       final layerClip = bounds.inflate(1);
@@ -473,7 +474,10 @@ class CanvasRun._(final CanvasFrame _frame, @override final int index)
     if (paint.imageFilter != null || paint.maskFilter != null) {
       return null;
     }
-    double left = double.infinity, top = left, right = -left, bottom = -left;
+    var left = double.infinity;
+    var top = left;
+    var right = -left;
+    var bottom = -left;
     for (var i = 0; i < _count; i++) {
       // The entries that paint nothing in the viewport aren't drawn, and
       // one with NaN bounds would make the layer's bounds NaN.
@@ -520,11 +524,20 @@ class CanvasRun._(final CanvasFrame _frame, @override final int index)
   ) {
     final s = _scenes[i].paintedBounds;
     final k = 9 * i;
-    final a = _ctms[k], b = _ctms[k + 1], c = _ctms[k + 2], d = _ctms[k + 3];
-    final tx = _ctms[k + 4], ty = _ctms[k + 5];
-    final g = _ctms[k + 6], h = _ctms[k + 7], w = _ctms[k + 8];
+    final a = _ctms[k];
+    final b = _ctms[k + 1];
+    final c = _ctms[k + 2];
+    final d = _ctms[k + 3];
+    final tx = _ctms[k + 4];
+    final ty = _ctms[k + 5];
+    final g = _ctms[k + 6];
+    final h = _ctms[k + 7];
+    final w = _ctms[k + 8];
     if (g != 0 || h != 0 || w != 1) {
-      double left = double.infinity, top = left, right = -left, bottom = -left;
+      var left = double.infinity;
+      var top = left;
+      var right = -left;
+      var bottom = -left;
       for (final (x, y) in [
         (s.left, s.top),
         (s.right, s.top),
@@ -539,7 +552,8 @@ class CanvasRun._(final CanvasFrame _frame, @override final int index)
           bottom = max(bottom, _frame.height.toDouble());
           continue;
         }
-        final px = (a * x + c * y + tx) / q, py = (b * x + d * y + ty) / q;
+        final px = (a * x + c * y + tx) / q;
+        final py = (b * x + d * y + ty) / q;
         left = min(left, px);
         right = max(right, px);
         top = min(top, py);
@@ -549,10 +563,14 @@ class CanvasRun._(final CanvasFrame _frame, @override final int index)
     }
     // Each corner's x' and y' are sums of a term in x and a term in y, so
     // their extremes are the sums of each term's extremes.
-    final ax0 = a * s.left, ax1 = a * s.right;
-    final cy0 = c * s.top, cy1 = c * s.bottom;
-    final bx0 = b * s.left, bx1 = b * s.right;
-    final dy0 = d * s.top, dy1 = d * s.bottom;
+    final ax0 = a * s.left;
+    final ax1 = a * s.right;
+    final cy0 = c * s.top;
+    final cy1 = c * s.bottom;
+    final bx0 = b * s.left;
+    final bx1 = b * s.right;
+    final dy0 = d * s.top;
+    final dy1 = d * s.bottom;
     return (
       left: min(ax0, ax1) + min(cy0, cy1) + tx,
       top: min(bx0, bx1) + min(dy0, dy1) + ty,

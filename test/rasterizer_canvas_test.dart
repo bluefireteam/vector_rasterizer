@@ -52,7 +52,8 @@ extension on VectorRasterizerScene {
     double size, {
     ui.Paint? overridePaint,
   }) {
-    final r = rect, s = size / r.width;
+    final r = rect;
+    final s = size / r.width;
     canvas.drawScene(
       this,
       s,
@@ -118,7 +119,8 @@ ui.Paint _faded(
   ui.Color color = const ui.Color(0xffffffff),
 ]) => ui.Paint()..color = color.withValues(alpha: opacity);
 
-const _red = [255, 0, 0, 255], _clear = [0, 0, 0, 0];
+const _red = [255, 0, 0, 255];
+const _clear = [0, 0, 0, 0];
 
 // w = 1 + x / 50: a perspective along x, as a turn about y would make.
 final _perspective = Float64List(16)
@@ -177,16 +179,17 @@ void main() {
         ]),
         1,
       );
-      ui.Paint tint(double opacity) => _faded(opacity)
-        ..colorFilter = const ui.ColorFilter.mode(
-          ui.Color(0xff00ff00),
-          ui.BlendMode.multiply,
-        );
+      ui.Paint tint(double opacity) =>
+          _faded(opacity)
+            ..colorFilter = const ui.ColorFilter.mode(
+              ui.Color(0xff00ff00),
+              ui.BlendMode.multiply,
+            );
       expect(await _runs([tint(1), tint(0.5), tint(0.2)]), 1);
     });
 
     test(
-      'a paint whose alpha is 0 draws nothing and doesn\'t end the run',
+      "a paint whose alpha is 0 draws nothing and doesn't end the run",
       () async {
         expect(await _runs([_faded(0)]), 0);
         expect(await _runs([null, _faded(0), null]), 1);
@@ -210,7 +213,8 @@ void main() {
       expect(await _runs([tint(), tint()]), 1);
       ui.Paint hue() => ui.Paint()
         ..colorFilter = ui.ColorFilter.matrix([
-          for (var i = 0; i < 20; i++) i % 6 == 0 ? 0.5 : 0.1,
+          for (var i = 0; i < 20; i++)
+            if (i % 6 == 0) 0.5 else 0.1,
         ]);
       expect(await _runs([hue(), hue()]), 1);
       ui.Paint blur() =>
@@ -224,11 +228,12 @@ void main() {
 
     test('tints, whatever their colors and order, share a run with plain '
         'paints', () async {
-      ui.Paint tint(int color, [double opacity = 1]) => _faded(opacity)
-        ..colorFilter = VectorRasterizerColorTransform.mode(
-          ui.Color(color),
-          ui.BlendMode.srcATop,
-        )!.filter;
+      ui.Paint tint(int color, [double opacity = 1]) =>
+          _faded(opacity)
+            ..colorFilter = VectorRasterizerColorTransform.mode(
+              ui.Color(color),
+              ui.BlendMode.srcATop,
+            )!.filter;
       expect(
         await _runs([
           null,
@@ -250,7 +255,7 @@ void main() {
     });
 
     test(
-      'a tint made otherwise, which can\'t be read back, ends the run',
+      "a tint made otherwise, which can't be read back, ends the run",
       () async {
         expect(
           await _runs([
@@ -308,7 +313,7 @@ void main() {
     });
 
     test(
-      'a faded scene\'s paths that overlap show through each other',
+      "a faded scene's paths that overlap show through each other",
       () async {
         final (runs: _, :pixels) = await _frame(
           (canvas) => _overlapping.render(
@@ -448,7 +453,7 @@ void main() {
       expect(passed(_faded(0)), isNull);
     });
 
-    test('a color transform\'s filter is passed, with no layer', () {
+    test("a color transform's filter is passed, with no layer", () {
       final tint = VectorRasterizerColorTransform.mode(
         const ui.Color(0xff00ff00),
         ui.BlendMode.srcATop,
@@ -482,7 +487,7 @@ void main() {
       expect(_pixel(pixels, 5, 5), [0, 0, closeTo(128, 1), closeTo(128, 1)]);
     });
 
-    test("bounds that return null leave the layer unbounded, so a blur in the "
+    test('bounds that return null leave the layer unbounded, so a blur in the '
         "content's paint isn't clipped", () async {
       final recorder = ui.PictureRecorder();
       final canvas = ui.Canvas(recorder);
@@ -594,7 +599,7 @@ void main() {
       expect(_pixel(pixels, 8, 5), _red);
     });
 
-    test('a clip made at scale 0 doesn\'t clip the run before it', () async {
+    test("a clip made at scale 0 doesn't clip the run before it", () async {
       final (runs: _, :pixels) = await _frame(
         (canvas) => _squareThenScaled(canvas, 0, (canvas) {
           canvas.clipRect(const ui.Rect.fromLTWH(0, 0, 1, 1));
@@ -648,7 +653,7 @@ void main() {
       });
     }
 
-    test('under a canvas scaled to 0 at begin, scenes aren\'t added', () {
+    test("under a canvas scaled to 0 at begin, scenes aren't added", () {
       final frame = _renderer.beginFrame(_size, _size);
       final canvas = VectorRasterizerCanvas()
         ..begin(ui.Canvas(ui.PictureRecorder())..scale(0), frame, 1);
@@ -696,7 +701,7 @@ void main() {
 
     test('a run under no clip takes in the viewport', () {
       final [clip] = clips((canvas) => _svg.render(canvas, 10));
-      expect(clip == null || clip.contains(const ui.Offset(0, 0)), isTrue);
+      expect(clip == null || clip.contains(ui.Offset.zero), isTrue);
       expect(clip == null || clip.contains(const ui.Offset(80, 80)), isTrue);
     });
 

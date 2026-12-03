@@ -80,7 +80,7 @@ void main() {
     expect(entries, everyElement(0));
   });
 
-  test('a nested entry is in its container\'s part', () {
+  test("a nested entry is in its container's part", () {
     final (entryParts: entries, :parts) = group([
       (minX: 0, minY: 0, maxX: 400, maxY: 400),
       (minX: 100, minY: 100, maxX: 120, maxY: 120),
@@ -138,7 +138,8 @@ void main() {
       final rects = [
         for (var i = 0; i < n; i++)
           () {
-            final x = random.nextInt(2000), y = random.nextInt(1200);
+            final x = random.nextInt(2000);
+            final y = random.nextInt(1200);
             return (
               minX: x,
               minY: y,
@@ -186,7 +187,8 @@ void main() {
     final rects = [
       for (var i = 0; i < 1000; i++)
         () {
-          final x = random.nextInt(400), y = random.nextInt(400);
+          final x = random.nextInt(400);
+          final y = random.nextInt(400);
           return (minX: x, minY: y, maxX: x + 100, maxY: y + 100);
         }(),
     ];

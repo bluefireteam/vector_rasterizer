@@ -13,7 +13,8 @@ import 'dart:ui' as ui;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vector_rasterizer/src/canvas_renderer.dart';
 
-const _width = 100, _height = 80;
+const _width = 100;
+const _height = 80;
 
 // A 20 × 20 square, and a stroke that reaches 4 past its right edge: its path
 // is at x = 22, and half of its width is 2.
@@ -32,7 +33,7 @@ final _renderer = CanvasRenderer(1);
 /// A canvas that counts the entries drawn, one transform each, and draws
 /// nothing.
 class _EntrySpy() implements ui.Canvas {
-  var entries = 0;
+  int entries = 0;
 
   @override
   void transform(Float64List matrix4) => entries++;

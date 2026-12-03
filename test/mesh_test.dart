@@ -11,8 +11,8 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:vector_rasterizer/src/core.dart';
 import 'package:test/test.dart';
+import 'package:vector_rasterizer/src/core.dart';
 
 /// Returns an SVG of [body], whose viewBox is 100 by 100 unless [viewBox] sets
 /// it.
@@ -29,7 +29,9 @@ Mesh mesh(String body, {double maxSize = 1000}) =>
 /// Returns the triangles of [m]'s path [path], as x and y for each of 3
 /// corners.
 Iterable<List<double>> triangles(Mesh m, int path) sync* {
-  final p = m.paths[path], v = m.vertices, i = m.indices as List<int>;
+  final p = m.paths[path];
+  final v = m.vertices;
+  final i = m.indices as List<int>;
   final f = m.vertexFloats;
   for (var k = p.indexBegin; k < p.indexBegin + p.indexCount; k += 3) {
     yield [
@@ -52,12 +54,15 @@ double area(Mesh m, [int path = 0]) {
 ///
 /// It nudges the point off the diagonals that split rectangles in two.
 int coverage(Mesh m, double x0, double y0, [int path = 0]) {
-  final x = x0 + 1.23e-3, y = y0 + 2.71e-3;
+  final x = x0 + 1.23e-3;
+  final y = y0 + 2.71e-3;
   var count = 0;
   for (final t in triangles(m, path)) {
     double side(int a, int b) =>
         (t[b] - t[a]) * (y - t[a + 1]) - (t[b + 1] - t[a + 1]) * (x - t[a]);
-    final s0 = side(0, 2), s1 = side(2, 4), s2 = side(4, 0);
+    final s0 = side(0, 2);
+    final s1 = side(2, 4);
+    final s2 = side(4, 0);
     if ((s0 > 0 && s1 > 0 && s2 > 0) || (s0 < 0 && s1 < 0 && s2 < 0)) {
       count++;
     }
@@ -102,11 +107,14 @@ String stroke(String d, String attributes) =>
 /// Each index points at a vertex, and each vertex is finite and holds its
 /// path's index. Each path's triangles come right after the previous path's.
 void checkWellFormed(Mesh m) {
-  final i = m.indices as List<int>, v = m.vertices, f = m.vertexFloats;
+  final i = m.indices as List<int>;
+  final v = m.vertices;
+  final f = m.vertexFloats;
   expect(m.indexCount % 3, 0);
   expect(i.every((k) => k < m.vertexCount), isTrue);
   expect(v.every((f) => f.isFinite), isTrue);
-  var next = 0, misplaced = 0;
+  var next = 0;
+  var misplaced = 0;
   for (var p = 0; p < m.paths.length; p++) {
     final path = m.paths[p];
     expect(path.indexBegin, next);
@@ -153,7 +161,8 @@ bool near(Point p, List<Point> points) =>
 
 /// Returns the sum of the areas of [indices]' triangles.
 double areaOf(Mesh m, List<int> indices) {
-  final v = m.vertices, f = m.vertexFloats;
+  final v = m.vertices;
+  final f = m.vertexFloats;
   var sum = 0.0;
   for (var k = 0; k < indices.length; k += 3) {
     final [a, b, c] = [for (var j = 0; j < 3; j++) indices[k + j] * f];
@@ -168,7 +177,9 @@ double areaOf(Mesh m, List<int> indices) {
 /// Returns the vertices of path [p] of [m], a mesh with a glow, as x, y and
 /// glow.
 Set<({double x, double y, double glow})> glowVertices(Mesh m, int p) {
-  final i = m.indices as List<int>, v = m.vertices, path = m.paths[p];
+  final i = m.indices as List<int>;
+  final v = m.vertices;
+  final path = m.paths[p];
   return {
     for (var k = path.indexBegin; k < path.indexBegin + path.indexCount; k++)
       (x: v[i[k] * 6], y: v[i[k] * 6 + 1], glow: v[i[k] * 6 + 5]),
@@ -217,11 +228,11 @@ void main() {
 
     test('nested contours: nonzero fills both, even-odd cuts a hole', () {
       const d = 'M10,10 H90 V90 H10 Z M30,30 H70 V70 H30 Z';
-      final nonzero = mesh('<path d="$d"/>'),
-          evenOdd = mesh('<path fill-rule="evenodd" d="$d"/>'),
-          reversed = mesh(
-            '<path d="M10,10 H90 V90 H10 Z M30,30 V70 H70 V30 Z"/>',
-          );
+      final nonzero = mesh('<path d="$d"/>');
+      final evenOdd = mesh('<path fill-rule="evenodd" d="$d"/>');
+      final reversed = mesh(
+        '<path d="M10,10 H90 V90 H10 Z M30,30 V70 H70 V30 Z"/>',
+      );
       expect(area(nonzero), closeTo(6400, 1e-2));
       expect(coverage(nonzero, 50, 50), 1);
       expect(area(evenOdd), closeTo(4800, 1e-2));
@@ -234,8 +245,8 @@ void main() {
 
     test('self-intersections, with either rule', () {
       const star = 'M50,5 L79,90 L5,35 L95,35 L21,90 Z';
-      final nonzero = mesh('<path d="$star"/>'),
-          evenOdd = mesh('<path fill-rule="evenodd" d="$star"/>');
+      final nonzero = mesh('<path d="$star"/>');
+      final evenOdd = mesh('<path fill-rule="evenodd" d="$star"/>');
       expect(coverage(nonzero, 50, 50), 1);
       expect(coverage(evenOdd, 50, 50), 0);
       expect(coverage(nonzero, 50, 15), 1);
@@ -254,8 +265,8 @@ void main() {
     test('overlapping contours: nonzero unites them, even-odd cuts the '
         'overlap', () {
       const d = 'M0,0 H60 V60 H0 Z M40,40 H100 V100 H40 Z';
-      final nonzero = mesh('<path d="$d"/>'),
-          evenOdd = mesh('<path fill-rule="evenodd" d="$d"/>');
+      final nonzero = mesh('<path d="$d"/>');
+      final evenOdd = mesh('<path fill-rule="evenodd" d="$d"/>');
       expect(area(nonzero), closeTo(6800, 1e-2));
       expect(coverage(nonzero, 50, 50), 1);
       expect(maxCoverage(nonzero), 1);
@@ -265,7 +276,7 @@ void main() {
 
     test('curves are flattened within the tolerance at maxSize', () {
       const r = 40.0;
-      final exact = math.pi * r * r;
+      const exact = math.pi * r * r;
       var vertices = 0;
       for (final maxSize in [100.0, 1000.0]) {
         final m = mesh('<circle cx="50" cy="50" r="$r"/>', maxSize: maxSize);
@@ -302,7 +313,8 @@ void main() {
         '<rect x="20" y="20" width="60" height="60" fill="none" stroke="#000" '
         'stroke-width="10" stroke-linejoin="$join"/>',
       );
-      final miter = joined('miter'), bevel = joined('bevel');
+      final miter = joined('miter');
+      final bevel = joined('bevel');
       expect(area(miter), closeTo(2400, 1e-2));
       expect(coverage(miter, 50, 50), 0);
       expect(coverage(miter, 20, 50), 1);
@@ -327,7 +339,8 @@ void main() {
           'stroke-width="4" stroke-miterlimit="$limit"',
         ),
       );
-      final miter = limited(4), bevel = limited(2);
+      final miter = limited(4);
+      final bevel = limited(2);
       // The miter's tip is 4.5 above the corner, and the bevel's edge 0.9.
       expect(coverage(miter, 50, 6.5), 1);
       expect(coverage(bevel, 50, 6.5), 0);
@@ -580,7 +593,7 @@ void main() {
       expect(translucent.stripIndices, isNull);
     });
 
-    test('a stroke that doesn\'t overlap itself keeps only its strip', () {
+    test("a stroke that doesn't overlap itself keeps only its strip", () {
       final m = mesh(stroke('M10,10 H90 V90', 'stroke-width="4"'));
       checkWellFormed(m);
       expect(m.stripIndices, isNull);
@@ -601,7 +614,8 @@ void main() {
         '${stroke('M0,0 H3', 'stroke-width="1"')}',
       );
       checkWellFormed(m);
-      final a = m.indices as List<int>, b = m.stripIndices! as List<int>;
+      final a = m.indices as List<int>;
+      final b = m.stripIndices! as List<int>;
       final [first, union, second, line] = m.paths;
       expect(
         b.sublist(0, first.indexCount),
@@ -619,14 +633,17 @@ void main() {
         '<rect x="40" y="40" width="20" height="20" fill="#f00"/>',
       );
       checkWellFormed(m);
-      final a = m.indices as List<int>, b = m.stripIndices! as List<int>;
+      final a = m.indices as List<int>;
+      final b = m.stripIndices! as List<int>;
       final fill = m.paths[1];
       expect(b.sublist(b.length - fill.indexCount), a.sublist(fill.indexBegin));
     });
   });
 
   group('glow', () {
-    const red = 0xFFFF0000, blue = 0xFF0000FF, tolerance = 0.01;
+    const red = 0xFFFF0000;
+    const blue = 0xFF0000FF;
+    const tolerance = 0.01;
     const fill = PathDraw(path: 0, color: red);
     // Round, so that its halo's caps are too. A halo's joins are always round.
     const stroked = PathDraw(
@@ -694,7 +711,8 @@ void main() {
         }
       }
       expect(glowVertices(m, 1).map((v) => v.glow).toSet(), {1});
-      final i = m.indices as List<int>, v = m.vertices;
+      final i = m.indices as List<int>;
+      final v = m.vertices;
       for (var k = 0; k < m.paths[0].indexCount; k++) {
         expect([v[i[k] * 6 + 3], v[i[k] * 6 + 4]], [0, 0], reason: 'offsets');
       }
@@ -736,13 +754,16 @@ void main() {
         expect(own, hasLength(plain.paths.length));
         final f = plain.vertexFloats;
         for (var p = 0; p < plain.paths.length; p++) {
-          final a = plain.paths[p], b = lit.paths[own[p]];
+          final a = plain.paths[p];
+          final b = lit.paths[own[p]];
           expect(triangles(lit, own[p]), triangles(plain, p));
           expect(b.color, a.color);
           expect(b.halfWidth, a.halfWidth);
-          final ia = plain.indices as List<int>, ib = lit.indices as List<int>;
+          final ia = plain.indices as List<int>;
+          final ib = lit.indices as List<int>;
           for (var k = 0; f == 5 && k < a.indexCount; k++) {
-            final va = ia[a.indexBegin + k] * 5, vb = ib[b.indexBegin + k] * 6;
+            final va = ia[a.indexBegin + k] * 5;
+            final vb = ib[b.indexBegin + k] * 6;
             expect(
               [lit.vertices[vb + 3], lit.vertices[vb + 4]],
               [plain.vertices[va + 3], plain.vertices[va + 4]],
@@ -789,7 +810,8 @@ void main() {
       expect(m.paths, hasLength(2 + 3 + 2));
       expect(m.paths[0].color, [1, 0, 0, 1]);
       expect(m.paths[1].color, [0, 0, 1, 1], reason: 'its last draw');
-      final a = m.indices as List<int>, b = m.stripIndices! as List<int>;
+      final a = m.indices as List<int>;
+      final b = m.stripIndices! as List<int>;
       final ribbons = m.paths[2].indexBegin;
       expect(ribbons, greaterThan(0));
       expect(b.sublist(0, ribbons), a.sublist(0, ribbons));
@@ -1165,7 +1187,8 @@ void main() {
         }
         expect(coverage(m, 50, 50.5, 2), 1);
         expect(coverage(m, 50, 52, 2), 0);
-        final i = m.indices as List<int>, v = m.vertices;
+        final i = m.indices as List<int>;
+        final v = m.vertices;
         for (var k = 0; k < m.paths[2].indexCount; k++) {
           final at = m.paths[2].indexBegin + k;
           expect(
@@ -1256,7 +1279,8 @@ void main() {
         );
         checkWellFormed(m);
         final core = m.paths[2];
-        final a = m.indices as List<int>, b = m.stripIndices! as List<int>;
+        final a = m.indices as List<int>;
+        final b = m.stripIndices! as List<int>;
         expect(
           b.sublist(b.length - core.indexCount),
           a.sublist(core.indexBegin, core.indexBegin + core.indexCount),
@@ -1480,10 +1504,9 @@ void main() {
 
     test('indices are u32 past 0xFFFF vertices', () {
       String n(double v) => (50 + 40 * v).toStringAsFixed(4);
+      String point(double a) => '${n(math.cos(a))},${n(math.sin(a))}';
       final points = [
-        for (var i = 0; i < 70000; i++)
-          '${n(math.cos(i * 2 * math.pi / 70000))},'
-              '${n(math.sin(i * 2 * math.pi / 70000))}',
+        for (var i = 0; i < 70000; i++) point(i * 2 * math.pi / 70000),
       ].join(' ');
       final m = mesh('<polygon points="$points"/>');
       checkWellFormed(m);
@@ -1497,7 +1520,8 @@ void main() {
           if (e is File && e.path.endsWith('.svg')) e,
       ]..sort((a, b) => a.path.compareTo(b.path));
       for (final file in files) {
-        final bytes = file.readAsBytesSync(), watch = Stopwatch()..start();
+        final bytes = file.readAsBytesSync();
+        final watch = Stopwatch()..start();
         final m = Mesh.fromSvgBytes(bytes, maxSize: 1620);
         final ms = watch.elapsedMicroseconds / 1000;
         checkWellFormed(m);

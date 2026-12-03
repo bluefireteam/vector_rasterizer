@@ -48,7 +48,7 @@ void main(List<String> args) async {
         os != OS.linux &&
         os != OS.windows) {
       print(
-        'vector_rasterizer: no GPU renderer for $os, so its native code isn\'t '
+        "vector_rasterizer: no GPU renderer for $os, so its native code isn't "
         'built: the canvas renderer draws instead',
       );
       return;
@@ -60,12 +60,13 @@ void main(List<String> args) async {
         code.targetArchitecture != Architecture.x64) {
       print(
         'vector_rasterizer: no GPU renderer for ${code.targetArchitecture} '
-        'Android, so its native code isn\'t built: the canvas renderer draws '
+        "Android, so its native code isn't built: the canvas renderer draws "
         'instead',
       );
       return;
     }
-    const core = 'src/core', tess = 'src/libtess2';
+    const core = 'src/core';
+    const tess = 'src/libtess2';
     final cbuilder = CBuilder.library(
       name: input.packageName,
       // The asset that lib/src/bindings.dart's @Native functions resolve to.

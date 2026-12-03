@@ -2,10 +2,9 @@ import 'dart:math' show max;
 import 'dart:ui' as ui;
 
 import 'package:vector_graphics_compiler/vector_graphics_compiler.dart';
+import 'package:vector_rasterizer/src/canvas_paths.dart';
+import 'package:vector_rasterizer/src/svg_paths/vector_graphics_compiler_extensions.dart';
 import 'package:xml/xml_events.dart';
-
-import '../canvas_paths.dart';
-import 'vector_graphics_compiler_extensions.dart';
 
 /// An SVG's paths, parsed in Dart by vector_graphics_compiler and drawn with
 /// a [ui.Canvas], for the canvas renderer's scenes.
@@ -198,7 +197,8 @@ class SvgPaths(
         continue;
       }
 
-      final paintId = c.paintId, pathId = c.objectId;
+      final paintId = c.paintId;
+      final pathId = c.objectId;
       if (paintId == null || pathId == null) {
         endRun();
         continue;
@@ -243,7 +243,8 @@ class SvgPaths(
     }
     endRun();
 
-    ui.Rect? all, painted;
+    ui.Rect? all;
+    ui.Rect? painted;
     for (final path in paths) {
       final stroke = path.paint.stroke;
       final b = path.path.getBounds().inflate(
@@ -307,7 +308,8 @@ class SvgPaths(
       if (event is! XmlStartElementEvent) {
         continue;
       }
-      final start = event.start!, stop = event.stop!;
+      final start = event.start!;
+      final stop = event.stop!;
       String? tag;
       if (origin == null) {
         origin = ui.Offset.zero;
@@ -318,7 +320,7 @@ class SvgPaths(
           if (attribute.name != 'viewBox') {
             continue;
           }
-          final parts = attribute.value.trim().split(RegExp(r'[ ,]+'));
+          final parts = attribute.value.trim().split(RegExp('[ ,]+'));
           if (parts.length >= 4) {
             origin = ui.Offset(
               double.tryParse(parts[0]) ?? 0,
@@ -404,7 +406,8 @@ class VectorPath(final ui.Path path, final VectorPaint paint) {
     double opacity = 1,
     ui.ColorFilter? colorFilter,
   }) {
-    final fill = paint.fill, stroke = paint.stroke;
+    final fill = paint.fill;
+    final stroke = paint.stroke;
     if (fill != null) {
       _drawPath(canvas, fill, opacity, colorFilter);
     }

@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import '../vector_rasterizer.dart'
+import 'package:vector_rasterizer/vector_rasterizer.dart'
     show VectorRasterizerPixelSize, VectorRasterizerRenderer;
 
 /// The sizes of a renderer's pages, without their textures.
@@ -34,7 +34,9 @@ class AtlasPages(
   /// Each change reallocates the page's textures.
   int resizes = 0;
 
-  final List<int> _widths = [], _heights = [], _idle = [];
+  final List<int> _widths = [];
+  final List<int> _heights = [];
+  final List<int> _idle = [];
 
   // The viewport's size, the number of frames in the current window, and
   // whether a viewport change started that window. Per page, the largest
@@ -137,8 +139,8 @@ class AtlasPages(
   /// [shrinkBelow] of their area.
   void _shrink(List<VectorRasterizerPixelSize> needs, {bool rarely = false}) {
     for (var p = 0; p < length && p < needs.length; p++) {
-      final w = math.min(_widths[p], _up(needs[p].width)),
-          h = math.min(_heights[p], _up(needs[p].height));
+      final w = math.min(_widths[p], _up(needs[p].width));
+      final h = math.min(_heights[p], _up(needs[p].height));
       if (w == _widths[p] && h == _heights[p]) {
         continue;
       }

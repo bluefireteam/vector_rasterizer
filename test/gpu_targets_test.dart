@@ -10,8 +10,8 @@
 
 import 'package:flutter_gpu/gpu.dart' as gpu;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vector_rasterizer/vector_rasterizer.dart';
 import 'package:vector_rasterizer/src/gpu_renderer.dart';
+import 'package:vector_rasterizer/vector_rasterizer.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -31,7 +31,9 @@ void main() {
       ),
     );
     final renderer = GpuRenderer(library!);
-    final a = RenderTargets(), b = RenderTargets(), shared = SharedTargets();
+    final a = RenderTargets();
+    final b = RenderTargets();
+    final shared = SharedTargets();
     final first = renderer.target(a, shared, 64, 64);
     expect(renderer.target(a, shared, 64, 64), same(first));
     renderer.target(b, shared, 128, 128);

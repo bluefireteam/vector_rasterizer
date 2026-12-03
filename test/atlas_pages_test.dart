@@ -10,13 +10,13 @@
 // by rasterizer_flutter's
 // rasterizer_gpu/example/integration_test/atlas_test.dart.
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vector_rasterizer/src/atlas_pages.dart';
 import 'package:vector_rasterizer/vector_rasterizer.dart'
     show VectorRasterizerPixelSize;
-import 'package:vector_rasterizer/src/atlas_pages.dart';
 
 void main() {
-  const VectorRasterizerPixelSize portrait = (width: 1080, height: 2400),
-      landscape = (width: 2400, height: 1080);
+  const portrait = (width: 1080, height: 2400);
+  const landscape = (width: 2400, height: 1080);
 
   /// Plays a frame as the renderer does: grows each page to fit its entry in
   /// [needs], then ends the frame.
@@ -142,7 +142,7 @@ void main() {
   });
 
   test(
-    'trim shrinks pages to the last frame\'s needs and releases the rest',
+    "trim shrinks pages to the last frame's needs and releases the rest",
     () {
       final pages = AtlasPages(8192);
       frame(pages, portrait, [(width: 1080, height: 5400), portrait]);
@@ -214,11 +214,11 @@ void main() {
     expect(pages.resizes, 2);
   });
 
-  test('as the mesh renderer\'s targets, a page in 64 px steps shrinks at the '
+  test("as the mesh renderer's targets, a page in 64 px steps shrinks at the "
       'end of a window whose frames needed below 3/4 of it', () {
     final pages = AtlasPages(8192, step: 64, shrinkBelow: 0.75);
-    const window = (width: 2880, height: 1620),
-        tube = (width: 1600, height: 1600);
+    const window = (width: 2880, height: 1620);
+    const tube = (width: 1600, height: 1600);
     // A run that first covers the whole window, then only a square in it.
     frame(pages, window, [window]);
     expect(sizes(pages), [(width: 2880, height: 1664)]);

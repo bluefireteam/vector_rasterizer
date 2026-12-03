@@ -11,10 +11,12 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:ffi/ffi.dart';
-import 'package:vector_rasterizer/src/core.dart';
 import 'package:test/test.dart';
+import 'package:vector_rasterizer/src/core.dart';
 
-const viewWidth = 1024.0, viewHeight = 768.0, viewScale = 2.0;
+const viewWidth = 1024.0;
+const viewHeight = 768.0;
+const viewScale = 2.0;
 
 /// Returns a random SVG of [paths] paths, from [seed], drawn like a city map.
 ///
@@ -23,7 +25,8 @@ const viewWidth = 1024.0, viewHeight = 768.0, viewScale = 2.0;
 /// filled even-odd, and buildings, some translucent. A group around them all
 /// flips them upside down.
 Uint8List mapSvg(int paths, {int seed = 1}) {
-  final r = math.Random(seed), out = StringBuffer();
+  final r = math.Random(seed);
+  final out = StringBuffer();
   String n(double v) => v.toStringAsFixed(1);
   String color() =>
       '#${(r.nextInt(0xFFFFFF) | 0x101010).toRadixString(16).padLeft(6, '0')}';
@@ -35,14 +38,14 @@ Uint8List mapSvg(int paths, {int seed = 1}) {
     '<path fill="url(#g)" d="M0,0 L4000,0 L4000,600 C3000,900 1000,300 0,700 Z"/>',
   );
   for (var i = 1; i < paths; i++) {
-    final x = r.nextDouble() * 4000,
-        y = r.nextDouble() * 3000,
-        s = 4 + r.nextDouble() * 40;
+    final x = r.nextDouble() * 4000;
+    final y = r.nextDouble() * 3000;
+    final s = 4 + r.nextDouble() * 40;
     switch (r.nextInt(10)) {
       case 0 || 1:
         // A road: a stroked polyline or curve.
-        final dx = (r.nextDouble() - 0.5) * 300,
-            dy = (r.nextDouble() - 0.5) * 300;
+        final dx = (r.nextDouble() - 0.5) * 300;
+        final dy = (r.nextDouble() - 0.5) * 300;
         final d = r.nextBool()
             ? 'M${n(x)},${n(y)} L${n(x + dx)},${n(y + dy)} '
                   'L${n(x + 2 * dx)},${n(y + dy * 0.5)}'
@@ -70,10 +73,10 @@ Uint8List mapSvg(int paths, {int seed = 1}) {
         );
       default:
         // A building: a rotated quadrilateral, some translucent.
-        final a = r.nextDouble() * math.pi,
-            c = math.cos(a) * s,
-            sn = math.sin(a) * s,
-            w = 0.4 + r.nextDouble();
+        final a = r.nextDouble() * math.pi;
+        final c = math.cos(a) * s;
+        final sn = math.sin(a) * s;
+        final w = 0.4 + r.nextDouble();
         out.write(
           '<polygon '
           'fill="${color()}"${r.nextInt(5) == 0 ? ' fill-opacity="0.7"' : ''} '
@@ -223,11 +226,11 @@ void main() {
   });
 
   test('parsing bytes is parsing the file', () {
-    final dir = Directory.systemTemp.createTempSync('vector_rasterizer_test'),
-        path = '${dir.path}/map.svg';
+    final dir = Directory.systemTemp.createTempSync('vector_rasterizer_test');
+    final path = '${dir.path}/map.svg';
     File(path).writeAsBytesSync(mapSvg(300));
-    final fromFile = Scene.fromSvg(path),
-        fromBytes = Scene.fromSvgBytes(File(path).readAsBytesSync());
+    final fromFile = Scene.fromSvg(path);
+    final fromBytes = Scene.fromSvgBytes(File(path).readAsBytesSync());
     dir.deleteSync(recursive: true);
     expect(fromBytes.count, fromFile.count);
     expect(fromBytes.svgTransform.toString(), fromFile.svgTransform.toString());
@@ -254,13 +257,14 @@ void main() {
           .codeUnits,
     );
     List<double> svgBounds(String attributes) {
-      final scene = Scene.fromSvgBytes(svg(attributes)), b = scene.svgBounds;
+      final scene = Scene.fromSvgBytes(svg(attributes));
+      final b = scene.svgBounds;
       expect(
         scene.bounds.ux,
         210,
         reason:
             "paths can draw outside it, and aren't scaled to the width and "
-            "height",
+            'height',
       );
       scene.dispose();
       return [b.lx, b.ly, b.ux, b.uy];
@@ -393,9 +397,12 @@ void main() {
     }
 
     // The base of each molecule's P16s, by entry and by path in the scene.
-    const molecule = 1 << 25, outlines = 1 << 29, pathIndexMask = 0xFFFFF;
+    const molecule = 1 << 25;
+    const outlines = 1 << 29;
+    const pathIndexMask = 0xFFFFF;
     Map<_EntryPath, int> bases(Frame frame) {
-      final data = ByteData.sublistView(frame.bytes), out = <_EntryPath, int>{};
+      final data = ByteData.sublistView(frame.bytes);
+      final out = <_EntryPath, int>{};
       for (final e in frame.entries.where(
         (e) => e.type == EntryType.instances,
       )) {
@@ -481,7 +488,8 @@ void main() {
     // Where each outline piece is in the frame, by entry and by path in the
     // scene. A piece holds iz, then a quadratic's x0, y0, x1, y1, x2 and y2,
     // then its neighbors' offsets.
-    const outlines = 1 << 29, pathIndexMask = 0xFFFFF;
+    const outlines = 1 << 29;
+    const pathIndexMask = 0xFFFFF;
     final data = ByteData.sublistView(frame.bytes);
     final pieces = <_EntryPath, List<int>>{};
     for (final e in frame.entries.where((e) => e.type == EntryType.instances)) {
@@ -499,8 +507,8 @@ void main() {
     int short(int at, int i) => data.getInt16(at + 28 + 2 * i, Endian.little);
 
     for (var path = 0; path < scene.count; path++) {
-      final one = pieces[(entry: 0, path: path)]!,
-          small = pieces[(entry: 1, path: path)]!;
+      final one = pieces[(entry: 0, path: path)]!;
+      final small = pieces[(entry: 1, path: path)]!;
       final clipped = pieces[(entry: 3, path: path)]!;
       final skewed = pieces[(entry: 2, path: path)]!;
       print(
@@ -602,7 +610,8 @@ void main() {
       ),
     );
     final entry = calloc<Uint8>(SceneList.entrySize);
-    final list = SceneList(), renderer = Renderer();
+    final list = SceneList();
+    final renderer = Renderer();
     // The SVG at twice its size, y up.
     const m = Transform(2, 0, 0, -2, 0, 200);
 
@@ -689,7 +698,8 @@ void main() {
     );
     final entry = calloc<Uint8>(SceneList.entrySize);
     final matrices = calloc<Float>(16);
-    final list = SceneList(), renderer = Renderer();
+    final list = SceneList();
+    final renderer = Renderer();
     const m = Transform(2, 0, 0, -2, 0, 200);
 
     // Draws the scene with [matrix], or with none if null. Its rows map r,
@@ -736,7 +746,8 @@ void main() {
     // The matrices: a tint, srcATop with green at an alpha of 0.8.
     // Modulate with white at an alpha of 0.5. Greyscale. And one whose
     // results fall out of range.
-    const t = 0.8, s = 1 - t;
+    const t = 0.8;
+    const s = 1 - t;
     const tint = [
       s, 0.0, 0.0, 0.0, 0.0, s, 0.0, t, 0.0, 0.0, s, 0.0, 0.0, //
       0.0, 0.0, 1.0,

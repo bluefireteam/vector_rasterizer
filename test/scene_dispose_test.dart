@@ -12,10 +12,10 @@ import 'dart:typed_data';
 
 import 'package:flutter_gpu/gpu.dart' as gpu;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vector_rasterizer/vector_rasterizer.dart';
 import 'package:vector_rasterizer/src/atlas.dart';
 import 'package:vector_rasterizer/src/canvas_renderer.dart';
 import 'package:vector_rasterizer/src/meshes.dart';
+import 'package:vector_rasterizer/vector_rasterizer.dart';
 
 final _svg = Uint8List.fromList(
   utf8.encode(

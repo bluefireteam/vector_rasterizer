@@ -38,13 +38,14 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:flutter/foundation.dart' show immutable, visibleForTesting;
 import 'package:vector_math/vector_math_64.dart' show Matrix4;
-
-import 'src/canvas_renderer.dart';
-import 'src/paths/scene_paths.dart';
-import 'src/svg_paths/svg_paths.dart';
-import 'src/gpu_stub.dart' if (dart.library.ffi) 'src/atlas.dart' as native;
+import 'package:vector_rasterizer/src/canvas_renderer.dart';
+import 'package:vector_rasterizer/src/gpu_stub.dart'
+    if (dart.library.ffi) 'src/atlas.dart'
+    as native;
+import 'package:vector_rasterizer/src/paths/scene_paths.dart';
+import 'package:vector_rasterizer/src/svg_paths/svg_paths.dart';
 
 export 'src/rasterizer_canvas.dart' show VectorRasterizerCanvas;
 
@@ -438,6 +439,7 @@ class SvgOutline._(
 /// entry is faded, its cores show over their draws. Changing a glow means
 /// creating the scene again. A glow with a radius or strength of 0 is the
 /// same as no glow.
+@immutable
 class const VectorRasterizerGlow._(
   /// How far the halo reaches, from a stroke's centre line or a fill's
   /// contour.
@@ -540,7 +542,7 @@ class VectorRasterizerPolygons(
       throw ArgumentError.value(
         vertices.length,
         'vertices',
-        'Not twice the ${vertexCounts.length} polygons\' $total vertices',
+        "Not twice the ${vertexCounts.length} polygons' $total vertices",
       );
     }
   }
@@ -554,11 +556,15 @@ class VectorRasterizerPolygons(
     if (vertices.isEmpty) {
       return ui.Rect.zero;
     }
-    var left = vertices[0], right = left, top = vertices[1], bottom = top;
+    var left = vertices[0];
+    var right = left;
+    var top = vertices[1];
+    var bottom = top;
     // NaN once a coordinate is NaN or infinite.
     var check = 0.0;
     for (var i = 0; i < vertices.length; i += 2) {
-      final x = vertices[i], y = vertices[i + 1];
+      final x = vertices[i];
+      final y = vertices[i + 1];
       check += x * 0 + y * 0;
       if (x < left) {
         left = x;
@@ -659,7 +665,7 @@ abstract class VectorRasterizerScene {
   }
 
   /// Creates a scene of plain paths, each drawn with its paint in list order,
-  /// for [backend] or [gpu] as with [fromSvg].
+  /// for [backend] or [gpu] as with [VectorRasterizerScene.fromSvg].
   ///
   /// For example, each element can be a shape's path with one of the paints
   /// it's drawn with. A fill fills its path with the path's
@@ -693,12 +699,13 @@ abstract class VectorRasterizerScene {
   /// Throws [ArgumentError] if [maxSize] isn't positive and finite. Whatever
   /// the backend, it also throws for a paint that the GPU renderers can't
   /// draw ([canDraw]), so that a scene looks the same with every renderer. A
-  /// GPU scene's native memory is freed as with [fromSvg].
+  /// GPU scene's native memory is freed as with
+  /// [VectorRasterizerScene.fromSvg].
   factory VectorRasterizerScene.fromPaths(
     List<VectorRasterizerPaintedPath> paths, {
+    required double maxSize,
     VectorRasterizerBackend? backend,
     VectorRasterizerBackend gpu = VectorRasterizerBackend.gpu,
-    required double maxSize,
     VectorRasterizerGlow? glow,
   }) {
     if (!(maxSize > 0) || !maxSize.isFinite) {
@@ -716,7 +723,7 @@ abstract class VectorRasterizerScene {
   }
 
   /// Creates a scene of polygons, each drawn with its paint in list order, as
-  /// [fromPaths] does with paths.
+  /// [VectorRasterizerScene.fromPaths] does with paths.
   ///
   /// The GPU renderers use the polygons' vertices directly, without
   /// flattening anything. Fills use the non-zero rule. The canvas renderer
@@ -729,12 +736,12 @@ abstract class VectorRasterizerScene {
   /// entry draws the scene with an opacity below 1, or with colors or glows
   /// that aren't opaque. The other renderers ignore [separate].
   ///
-  /// Throws [ArgumentError] as [fromPaths] does.
+  /// Throws [ArgumentError] as [VectorRasterizerScene.fromPaths] does.
   factory VectorRasterizerScene.fromPolygons(
     List<VectorRasterizerPaintedPolygons> polygons, {
+    required double maxSize,
     VectorRasterizerBackend? backend,
     VectorRasterizerBackend gpu = VectorRasterizerBackend.gpu,
-    required double maxSize,
     VectorRasterizerGlow? glow,
     bool separate = false,
   }) {
@@ -764,7 +771,7 @@ abstract class VectorRasterizerScene {
   };
 
   /// Returns whether the GPU renderers can draw a path with [paint] in
-  /// [fromPaths].
+  /// [VectorRasterizerScene.fromPaths].
   ///
   /// They can draw a fill, or a stroke of positive width, in an sRGB color
   /// with [ui.BlendMode.srcOver] and antialiasing. The paint can't have a
@@ -892,7 +899,8 @@ abstract class VectorRasterizerRenderer() {
     if (chosen == VectorRasterizerBackend.canvas) {
       return CanvasRenderer(slots);
     }
-    final state = VectorRasterizer.of(chosen), support = state.support;
+    final state = VectorRasterizer.of(chosen);
+    final support = state.support;
     if (support != VectorRasterizerSupport.supported) {
       final detail = state.supportDetail;
       throw UnsupportedError(
@@ -1166,8 +1174,11 @@ class VectorRasterizerColorTransform._(
   /// It applies [values] to the premultiplied color, then clamps each color
   /// channel between 0 and the alpha.
   ui.Color apply(ui.Color color) {
-    final m = values, a = color.a;
-    final r = color.r * a, g = color.g * a, b = color.b * a;
+    final m = values;
+    final a = color.a;
+    final r = color.r * a;
+    final g = color.g * a;
+    final b = color.b * a;
     double row(int i) =>
         m[4 * i] * r + m[4 * i + 1] * g + m[4 * i + 2] * b + m[4 * i + 3] * a;
     final alpha = row(3).clamp(0.0, 1.0);

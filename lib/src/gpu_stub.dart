@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
-import '../vector_rasterizer.dart';
-import 'paths/scene_paths.dart';
+import 'package:vector_rasterizer/src/paths/scene_paths.dart';
+import 'package:vector_rasterizer/vector_rasterizer.dart';
 
 // This file replaces atlas.dart where dart:ffi isn't available, as on the
 // web. There, only the canvas renderer works.
