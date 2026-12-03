@@ -79,7 +79,11 @@ double distanceToSegment(ui.Offset p, ui.Offset a, ui.Offset b) {
   return (p - (a + ab * t)).distance;
 }
 
-double distanceToPolyline(ui.Offset p, List<ui.Offset> points, bool closed) {
+double distanceToPolyline(
+  ui.Offset p,
+  List<ui.Offset> points, {
+  required bool closed,
+}) {
   final segments = closed ? points.length : points.length - 1;
   var best = double.infinity;
   for (var i = 0; i < segments; i++) {
@@ -103,7 +107,10 @@ double deviation(ui.Path path, List<Polyline> polylines, double step) {
   for (var i = 0; i < samples.length; i++) {
     final (:points, :closed) = polylines[i];
     for (final sample in samples[i]) {
-      worst = math.max(worst, distanceToPolyline(sample, points, closed));
+      worst = math.max(
+        worst,
+        distanceToPolyline(sample, points, closed: closed),
+      );
     }
     final segments = closed ? points.length : points.length - 1;
     for (var s = 0; s < segments; s++) {
@@ -111,7 +118,10 @@ double deviation(ui.Path path, List<Polyline> polylines, double step) {
       final b = points[(s + 1) % points.length];
       for (var t = 0.0; t <= 1; t += 0.25) {
         final p = ui.Offset.lerp(a, b, t)!;
-        worst = math.max(worst, distanceToPolyline(p, samples[i], false));
+        worst = math.max(
+          worst,
+          distanceToPolyline(p, samples[i], closed: false),
+        );
       }
     }
   }
