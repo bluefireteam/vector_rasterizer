@@ -56,9 +56,7 @@ melos:
 
   command:
     version:
-      # Only allow versioning to happen on main branch.
       branch: main
-      # Generates a link to a prefilled GitHub release creation page.
       releaseUrl: true
       includeCommitId: true
       linkToCommits: true
