@@ -621,7 +621,29 @@
  		if (shape->stroke.gradient == NULL)
  			shape->stroke.type = NSVG_PAINT_NONE;
  	}
-@@ -1416,10 +1450,53 @@
+@@ -1178,6 +1212,21 @@
+ 	}
+ 	it[i] = '\0';
+ 
++	return s;
++}
++
++// Reads an arc's large-arc or sweep flag: a single 0 or 1, which may run into
++// the next number, as in "a5 5 0 1010 0". Leaves it empty for anything else.
++static const char* nsvg__getNextPathItemWhenArcFlag(const char* s, char* it)
++{
++	it[0] = '\0';
++	while (*s && (nsvg__isspace(*s) || *s == ',')) s++;
++	if (!*s) return s;
++	if (*s == '0' || *s == '1') {
++		it[0] = *s++;
++		it[1] = '\0';
++		return s;
++	}
+ 	return s;
+ }
+ 
+@@ -1416,10 +1465,53 @@
  	return nsvg__parseColorName(str);
  }
  
@@ -676,7 +698,7 @@
  	if (val < 0.0f) val = 0.0f;
  	if (val > 1.0f) val = 1.0f;
  	return val;
-@@ -1428,7 +1505,7 @@
+@@ -1428,7 +1520,7 @@
  static float nsvg__parseMiterLimit(const char* str)
  {
  	float val = 0;
@@ -685,7 +707,7 @@
  	if (val < 0.0f) val = 0.0f;
  	return val;
  }
-@@ -1460,7 +1537,13 @@
+@@ -1460,7 +1552,13 @@
  {
  	NSVGcoordinate coord = {0, NSVG_UNITS_USER};
  	char units[32]="";
@@ -700,7 +722,20 @@
  	coord.units = nsvg__parseUnits(units);
  	return coord;
  }
-@@ -2511,7 +2594,14 @@
+@@ -2222,7 +2320,11 @@
+ 		nargs = 0;
+ 
+ 		while (*s) {
+-			s = nsvg__getNextPathItem(s, item);
++			item[0] = '\0';
++			if ((cmd == 'A' || cmd == 'a') && (nargs == 3 || nargs == 4))
++				s = nsvg__getNextPathItemWhenArcFlag(s, item);
++			if (!*item)
++				s = nsvg__getNextPathItem(s, item);
+ 			if (!*item) break;
+ 			if (nsvg__isnum(item[0])) {
+ 				if (nargs < 10)
+@@ -2511,7 +2613,14 @@
  			} else if (strcmp(attr[i], "height") == 0) {
  				p->image->height = nsvg__parseCoordinate(p, attr[i + 1], 0.0f, 0.0f);
  			} else if (strcmp(attr[i], "viewBox") == 0) {
@@ -716,7 +751,7 @@
  			} else if (strcmp(attr[i], "preserveAspectRatio") == 0) {
  				if (strstr(attr[i + 1], "none") != 0) {
  					// No uniform scaling
-@@ -2653,12 +2743,48 @@
+@@ -2653,12 +2762,48 @@
  	stop->offset = curAttr->stopOffset;
  }
  
@@ -767,7 +802,7 @@
  		if (strcmp(el, "linearGradient") == 0) {
  			nsvg__parseGradient(p, attr, NSVG_PAINT_LINEAR_GRADIENT);
  		} else if (strcmp(el, "radialGradient") == 0) {
-@@ -2669,7 +2795,7 @@
+@@ -2669,7 +2814,7 @@
  		return;
  	}
  
@@ -776,7 +811,7 @@
  		nsvg__pushAttr(p);
  		nsvg__parseAttribs(p, attr);
  	} else if (strcmp(el, "path") == 0) {
-@@ -2708,8 +2834,6 @@
+@@ -2708,8 +2853,6 @@
  		nsvg__parseGradient(p, attr, NSVG_PAINT_RADIAL_GRADIENT);
  	} else if (strcmp(el, "stop") == 0) {
  		nsvg__parseGradientStop(p, attr);
@@ -785,7 +820,7 @@
  	} else if (strcmp(el, "svg") == 0) {
  		nsvg__pushAttr(p);
  		nsvg__parseSVG(p, attr);
-@@ -2720,12 +2844,22 @@
+@@ -2720,12 +2863,22 @@
  {
  	NSVGparser* p = (NSVGparser*)ud;
  
@@ -811,7 +846,7 @@
  	} else if (strcmp(el, "svg") == 0) {
  		nsvg__popAttr(p);
      }
-@@ -2887,6 +3021,8 @@
+@@ -2887,6 +3040,8 @@
      if (units)
          nsvg__scaleToViewbox(p, units);
  

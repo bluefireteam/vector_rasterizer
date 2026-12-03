@@ -256,6 +256,35 @@ void main() {
     }
   });
 
+  group('arcs with compact flags, drawn as with spaced ones', () {
+    // An arc's large-arc and sweep flags are single characters, which may run
+    // into the next number.
+    final cases = {
+      'M10 10a5 5 0 1010 0': 'M10 10a5 5 0 1 0 10 0',
+      'M10 10A5 5 0 1030 10': 'M10 10A5 5 0 1 0 30 10',
+      'M10 10a5 5 0 11 10 0': 'M10 10a5 5 0 1 1 10 0',
+      'M10 10a5 5 0 1 010 0': 'M10 10a5 5 0 1 0 10 0',
+      'M10 10a5,5,0,1,010,0': 'M10 10a5 5 0 1 0 10 0',
+      'M30 10a5 5 0 10-10 0': 'M30 10a5 5 0 1 0 -10 0',
+      'M10 10a5 5 0 1010 0 5 5 0 0110 0':
+          'M10 10a5 5 0 1 0 10 0 5 5 0 0 1 10 0',
+    };
+    for (final MapEntry(key: compact, value: spaced) in cases.entries) {
+      test(compact, () {
+        String path(String d) => svg('<path d="$d" fill="red"/>');
+        final compactScenes = scenes(path(compact));
+        final spacedScenes = scenes(path(spaced));
+        for (final (name, actual, expected) in [
+          ('core', compactScenes.core, spacedScenes.core),
+          ('canvas', compactScenes.canvas, spacedScenes.canvas),
+        ]) {
+          expect(actual.pathCount, 1, reason: name);
+          expectRect(actual.bounds, expected.bounds, reason: name);
+        }
+      });
+    }
+  });
+
   group('opacity multiplied into the paints, as the core does', () {
     test('element and group opacity, nested', () {
       final paths = SvgPaths(
