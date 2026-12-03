@@ -23,7 +23,7 @@ jobs:
         run: |
           melos exec -c1 --no-published --no-private -- \
           gh workflow run release-publish.yml \
-          --ref \$MELOS_PACKAGE_NAME-v\$MELOS_PACKAGE_VERSION
+          --ref v\$MELOS_PACKAGE_VERSION
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
