@@ -172,8 +172,13 @@ foreground.draw(canvas, scale: devicePixelRatio);
   blend mode that changes what's under transparent pixels, such as `srcIn`. A color filter that colors transparent
   pixels, such as a `srcOver` mode, colors each part's rectangle rather than the run's bounds.
 - **Slots:** a frame's images are valid until `slots` frames later, when the renderer renders into their textures again.
-  The default, 2, is enough, as Flutter rasterizes a frame before it builds the one after next. An app that takes an
-  image of a frame later, such as with `RepaintBoundary.toImage` after the frame, needs 3.
+  Flutter often builds a frame before it has rasterized the last one, so `create` needs at least 2. The default, 2, is
+  enough, as Flutter rasterizes a frame before it builds the one after next. An app that takes an image of a frame
+  later, such as with `RepaintBoundary.toImage` after the frame, needs 3.
+- **Drawing every frame:** a GPU run's `draw` draws the atlas textures without copying them, so a picture or layer that
+  draws a GPU run shows its pixels only until `slots` frames later. Draw the runs again in each frame. A picture that
+  the app keeps, or a layer that Flutter keeps without repainting, such as under a `RepaintBoundary` whose child doesn't
+  repaint, would then show other runs' pixels. Canvas runs draw paths, so they're not affected.
 - **Parts:** the GPU renderer draws a run from its parts (`run.parts`). Entries whose bounds, grown by a 2 px margin,
   overlap in a chain share a part: a rectangle around their bounds, within the viewport. Separate entries get separate
   parts. So a run of entries scattered over the screen takes only their area of the atlas, and a run that covers the
