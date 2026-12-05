@@ -1,6 +1,6 @@
 name: vector_rasterizer
 description: "Rasterizer's C++ core, built by a build hook and driven through Dart FFI, rendering SVG scenes with Flutter GPU, with a dart:ui Canvas fallback."
-version: 0.1.0
+version: 0.2.0
 repository: https://github.com/bluefireteam/vector_rasterizer
 issue_tracker: https://github.com/bluefireteam/vector_rasterizer/issues
 topics:
@@ -8,6 +8,14 @@ topics:
   - gpu
   - vector-graphics
   - ffi
+
+platforms:
+  android:
+  ios:
+  linux:
+  macos:
+  web:
+  windows:
 
 workspace:
   - example
