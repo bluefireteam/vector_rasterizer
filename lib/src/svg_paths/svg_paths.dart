@@ -15,8 +15,8 @@ import 'package:xml/xml_events.dart';
 /// Rasterizer core do:
 /// - It imports only paths, as the core's NanoSVG parser does. It removes
 ///   clip paths before parsing. It skips the shapes of masks, the tiles of
-///   patterns and the shapes painted with patterns. It doesn't import text or
-///   images.
+///   patterns and the fills and strokes that paint patterns. It doesn't import
+///   text or images.
 /// - It multiplies opacity into the paints' colors, as the core does.
 ///   vector_graphics_compiler draws opacity as layers instead.
 /// - It doesn't fill paths without an area, such as a line with SVG's default
@@ -191,8 +191,9 @@ class SvgPaths(
         }
         continue;
       }
-      // Paths painted with a pattern are skipped too, as they'd be painted
-      // white.
+      // _prepared drops the paints that use patterns. A path that still has a
+      // pattern ID, from a reference it didn't recognize, is skipped rather
+      // than painted white.
       if (skipDepth > 0 || c.patternId != null) {
         continue;
       }
@@ -298,12 +299,20 @@ class SvgPaths(
   /// - Clip-path attributes are removed, including those in `style`, as
   ///   NanoSVG ignores them. vector_graphics_compiler would draw a group once
   ///   per clip path when a `<clipPath>` mixes clip rules.
+  /// - A fill or stroke that paints a pattern becomes `none`, including in
+  ///   `style`, as NanoSVG drops a paint whose url isn't a gradient's. The
+  ///   path's other paint is still drawn. vector_graphics_compiler would give
+  ///   the path a pattern ID instead, and [_import] would skip both paints.
   static ({String svg, ui.Offset origin}) _prepared(String svg) {
     final edits = <({int start, int stop, String tag})>[];
+    // The indices in edits of the tags that may paint a pattern, which are
+    // rewritten once all the patterns' IDs are known.
+    final painting = <int>[];
+    final patterns = <String>{};
     ui.Offset? origin;
-    // Parse past the root only if the SVG has clip paths, as parsing all of it
-    // costs about a quarter of an import.
-    final clips = _clipPath.hasMatch(svg);
+    // Parse past the root only if the SVG has clip paths or patterns, as
+    // parsing all of it slows the import.
+    final all = _parsedWhole.hasMatch(svg);
     for (final event in parseEvents(svg, withLocation: true)) {
       if (event is! XmlStartElementEvent) {
         continue;
@@ -311,6 +320,13 @@ class SvgPaths(
       final start = event.start!;
       final stop = event.stop!;
       String? tag;
+      if (event.name == 'pattern') {
+        for (final attribute in event.attributes) {
+          if (attribute.name == 'id') {
+            patterns.add(attribute.value);
+          }
+        }
+      }
       if (origin == null) {
         origin = ui.Offset.zero;
         final names = {
@@ -350,11 +366,40 @@ class SvgPaths(
             .replaceAll(_clipPathAttribute, '')
             .replaceAll(_clipPathStyle, '');
       }
+      final paintsUrl = event.attributes.any(
+        (a) =>
+            (a.name == 'fill' || a.name == 'stroke' || a.name == 'style') &&
+            a.value.contains('url('),
+      );
+      if (paintsUrl) {
+        painting.add(edits.length);
+        tag ??= svg.substring(start, stop);
+      }
       if (tag != null) {
         edits.add((start: start, stop: stop, tag: tag));
       }
-      if (!clips) {
+      if (!all) {
         break;
+      }
+    }
+    if (patterns.isNotEmpty) {
+      for (final i in painting) {
+        final (:start, :stop, :tag) = edits[i];
+        edits[i] = (
+          start: start,
+          stop: stop,
+          tag: tag
+              .replaceAllMapped(
+                _urlAttribute,
+                (m) => patterns.contains(m[3])
+                    ? '${m[1]}${m[2]}none${m[2]}'
+                    : m[0]!,
+              )
+              .replaceAllMapped(
+                _urlStyle,
+                (m) => patterns.contains(m[2]) ? '${m[1]}none' : m[0]!,
+              ),
+        );
       }
     }
     if (edits.isEmpty) {
@@ -374,7 +419,7 @@ class SvgPaths(
 
   // Searched with a RegExp, which is faster than String.contains on large
   // SVGs.
-  static final _clipPath = RegExp('clip-path');
+  static final _parsedWhole = RegExp('clip-path|<pattern');
 
   static final _clipPathAttribute = RegExp(
     r"""\sclip-path\s*=\s*("[^"]*"|'[^']*')""",
@@ -386,6 +431,19 @@ class SvgPaths(
   // with its quotes and semicolons.
   static final _clipPathStyle = RegExp(
     r"""clip-path\s*:(?:[^;"'(]|\([^)]*\))*;?""",
+  );
+
+  // Matches a fill or stroke attribute whose value starts with url(#id), with
+  // the id in group 3. The whole value goes, as NanoSVG ignores what follows
+  // the url, such as a fallback color.
+  static final _urlAttribute = RegExp(
+    r"""(\s(?:fill|stroke)\s*=\s*)(["'])url\(#([^)]*)\)[^"']*\2""",
+  );
+
+  // Matches a fill or stroke in a style attribute's value whose value starts
+  // with url(#id), with the id in group 2, up to the next semicolon.
+  static final _urlStyle = RegExp(
+    r"""((?:^|[;"'\s])(?:fill|stroke)\s*:\s*)url\(#([^)]*)\)[^;"']*""",
   );
 }
 
