@@ -34,7 +34,7 @@ dependencies:
   flutter_gpu_shaders: ^0.5.3
   hooks: ^2.2.0
   logging: ^1.3.0
-  native_toolchain_c: ^0.19.6
+  native_toolchain_c: ^0.19.3
   # The canvas renderer's SVG parser, pure Dart, so also on web.
   vector_graphics_compiler: ^1.3.8
   vector_math: ^2.4.4
