@@ -364,6 +364,77 @@ void main() {
       expect(paths.paths.length, 1);
       expect(fillColor(paths, 0).toARGB32(), 0xFF0000FF);
     });
+
+    group("a pattern paint, without the path's other paint", () {
+      const pattern =
+          '<defs><pattern id="p" width="10" height="10" '
+          'patternUnits="userSpaceOnUse"><rect width="5" height="5"/>'
+          '</pattern></defs>';
+      const rect = 'x="10" y="10" width="20" height="20" stroke-width="10"';
+      const filled = ui.Rect.fromLTRB(10, 10, 30, 30);
+      const stroked = ui.Rect.fromLTRB(5, 5, 35, 35);
+      final cases =
+          <String, ({String body, bool fill, bool stroke, ui.Rect bounds})>{
+            'a pattern stroke': (
+              body: '$pattern<rect $rect fill="red" stroke="url(#p)"/>',
+              fill: true,
+              stroke: false,
+              bounds: filled,
+            ),
+            'a pattern fill': (
+              body: '$pattern<rect $rect fill="url(#p)" stroke="red"/>',
+              fill: false,
+              stroke: true,
+              bounds: stroked,
+            ),
+            'a pattern fill from a group': (
+              body: '$pattern<g fill="url(#p)"><rect $rect stroke="red"/></g>',
+              fill: false,
+              stroke: true,
+              bounds: stroked,
+            ),
+            'a pattern fill in a style': (
+              body: '$pattern<rect $rect style="fill: url(#p); stroke:red"/>',
+              fill: false,
+              stroke: true,
+              bounds: stroked,
+            ),
+            'a pattern stroke with a fallback color': (
+              body: "$pattern<rect $rect fill='red' stroke='url(#p) blue'/>",
+              fill: true,
+              stroke: false,
+              bounds: filled,
+            ),
+            'a pattern fill defined after the path': (
+              body: '<rect $rect fill="url(#p)" stroke="red"/>$pattern',
+              fill: false,
+              stroke: true,
+              bounds: stroked,
+            ),
+          };
+      for (final MapEntry(key: name, value: (:body, :fill, :stroke, :bounds))
+          in cases.entries) {
+        test(name, () {
+          final paths = SvgPaths(svg(body));
+          expect(paths.paths.length, 1);
+          final paint = paths.paths.single.paint;
+          expect(paint.fill?.color.toARGB32(), fill ? 0xFFFF0000 : null);
+          expect(paint.stroke?.color.toARGB32(), stroke ? 0xFFFF0000 : null);
+          final (:core, :canvas) = scenes(svg(body));
+          expectRect(canvas.bounds, bounds, reason: 'canvas');
+          expectRect(core.bounds, bounds, reason: 'core');
+          expect(core.pathCount, canvas.pathCount);
+        });
+      }
+
+      test('both paints patterns', () {
+        const body = '$pattern<rect $rect fill="url(#p)" stroke="url(#p)"/>';
+        expect(SvgPaths(svg(body)).paths, isEmpty);
+        final (:core, :canvas) = scenes(svg(body));
+        expect(core.pathCount, 0);
+        expect(canvas.pathCount, 0);
+      });
+    });
   });
 
   test("a stroke of width 0 isn't drawn", () {
