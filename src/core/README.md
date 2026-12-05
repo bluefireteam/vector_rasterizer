@@ -83,6 +83,10 @@ After a change here, `python3 -I ../../tool/make_patch.py <Rasterizer checkout>`
     NanoSVG's own `nsvg__atof`, through `nsvg__parseFloat`. That reads as `%f` did, except in one case: an `e` is an
     exponent only with digits after it. glibc's `%f` took the `e` of a length in `em` or `ex`, such as `1em`, as an
     exponent, then failed, so the length was 0 in any locale. `test/svg_locale_test.dart` checks both.
+12. **Compact arc flags**, in `nanosvg.h`: an arc's large-arc and sweep flags are each read as a single `0` or `1`,
+    so `a5 5 0 1010 0` is the flags 1 and 0, then the point (10, 0), as SVG allows. NanoSVG read `1010` as one number,
+    so the arc drew nothing, or the numbers after it shifted into the wrong arguments. NanoSVG upstream fixed it the same
+    way, in commit `be3670eb`, after the version Rasterizer copied. `test/svg_paths_test.dart` checks it.
 
 ## Measurements
 
