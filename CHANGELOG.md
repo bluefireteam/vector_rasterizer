@@ -11,6 +11,30 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 Packages with breaking changes:
 
+ - There are no breaking changes in this release.
+
+Packages with other changes:
+
+ - [`vector_rasterizer` - `v0.2.1`](#vector_rasterizer---v021)
+
+---
+
+#### `vector_rasterizer` - `v0.2.1`
+
+ - **FIX**: Revert native_toolchain_c to 0.19.3 ([#21](https://github.com/bluefireteam/vector_rasterizer/issues/21)). ([a9aaa79a](https://github.com/bluefireteam/vector_rasterizer/commit/a9aaa79a4ca23117eb5be45ef73bd6d302a807a7))
+
+## 0.2.1
+
+ - **FIX**: Revert native_toolchain_c to 0.19.3 ([#21](https://github.com/bluefireteam/vector_rasterizer/issues/21)). ([a9aaa79a](https://github.com/bluefireteam/vector_rasterizer/commit/a9aaa79a4ca23117eb5be45ef73bd6d302a807a7))
+
+## 2026-12-05
+
+### Changes
+
+---
+
+Packages with breaking changes:
+
  - [`vector_rasterizer` - `v0.2.0`](#vector_rasterizer---v020)
 
 Packages with other changes:
