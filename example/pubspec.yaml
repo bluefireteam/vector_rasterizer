@@ -11,7 +11,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  vector_rasterizer: ^0.1.0
+  vector_rasterizer:
+    path: ../
 
 dev_dependencies:
   flame_lint: ^1.4.4
