@@ -2,9 +2,9 @@
 /// and the frames that a GPU host draws.
 ///
 /// vector_rasterizer.dart renders them. This library is internal and native
-/// only: it imports dart:ffi, so the package imports it only where
-/// `dart.library.ffi` is available. The package's tests use it to check
-/// frames.
+/// only: it imports dart:ffi, so the package imports it only on native
+/// platforms, where `dart.library.nativewrappers` is available. The package's
+/// tests use it to check frames.
 library;
 
 import 'dart:ffi';

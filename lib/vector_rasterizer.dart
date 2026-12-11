@@ -41,8 +41,11 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart' show immutable, visibleForTesting;
 import 'package:vector_math/vector_math_64.dart' show Matrix4;
 import 'package:vector_rasterizer/src/canvas_renderer.dart';
+// Use dart.library.nativewrappers rather than dart.library.ffi: flutter_gpu
+// imports dart:nativewrappers and pub.dev's analyzer pana doesn't consider it
+// as part of the Flutter SDK.
 import 'package:vector_rasterizer/src/gpu_stub.dart'
-    if (dart.library.ffi) 'src/atlas.dart'
+    if (dart.library.nativewrappers) 'src/atlas.dart'
     as native;
 import 'package:vector_rasterizer/src/paths/scene_paths.dart';
 import 'package:vector_rasterizer/src/svg_paths/svg_paths.dart';
