@@ -382,13 +382,10 @@ class VectorRasterizerCanvas() implements ui.Canvas {
       ..[15] = i6 * b12 + i7 * b13 + i8;
   }
 
-  // The run's copy of the paint is opaque, because each entry has its own
-  // opacity.
-  //
-  // Because clips end runs, the run is drawn under the current clip, so it's
-  // clipped to the clip's bounds, unless the paint can spread content from
-  // outside them into them. A warped run renders into pixels other than the
-  // viewport's, so it isn't clipped.
+  // Clips end runs, so the run is drawn under the current clip and renders
+  // only within its bounds, unless the paint can spread content into them
+  // from outside. A warped run renders into pixels other than the viewport's,
+  // so it isn't clipped.
   VectorRasterizerRun _startRun(ui.Paint? paint, {bool warped = false}) {
     _runPaint = paint == null ? null : _layerPaint(paint);
     final spreads =

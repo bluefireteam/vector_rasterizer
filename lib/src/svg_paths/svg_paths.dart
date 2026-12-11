@@ -114,11 +114,9 @@ class SvgPaths(
     final converted = <({int pathId, VectorPaint paint}), VectorPath>{};
 
     // The consecutive paths to merge, added to [paths] when the run ends.
-    // Merging only consecutive paths keeps the SVG's paint order. Merging only
-    // paths whose bounds with their strokes don't overlap keeps their look:
-    // overlapping contours of a merged path could cancel each other out,
-    // depending on their direction and fill type, and overlapping translucent
-    // paints wouldn't add up.
+    // Merging only paths whose bounds with their strokes don't overlap keeps
+    // their look: overlapping contours of a merged path could cancel each
+    // other out, and overlapping translucent paints wouldn't add up.
     final run = <VectorPath>[];
     final runBounds = <ui.Rect>[];
     // The union of their bounds. A path that misses it can't overlap any of

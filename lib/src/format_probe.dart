@@ -6,14 +6,13 @@ import 'dart:typed_data';
 /// A 160 x 160 SVG for the OpenGL ES format probe.
 ///
 /// The probe doesn't parse it: `src/ra_probe_scene.hpp` builds its shapes as
-/// NanoSVG parses them, so that a parser's bug can't fail the GPU renderer.
-/// A change here needs the same change there, which
-/// `test/probe_scene_test.dart` checks.
+/// NanoSVG parses them, so that a parser bug can't fail the GPU check. A
+/// change here needs the same change there, which `test/probe_scene_test.dart`
+/// checks.
 ///
-/// When the GPU renderer draws it, its paths produce each kind of entry that
-/// the core writes for SVGs: opaques (the inner cells of opaque paths),
-/// instances, fast and quad edges, and fast and quad molecules (from the
-/// small paths). From back to front:
+/// Its paths produce each kind of entry that the core writes for SVGs:
+/// opaques (the inner cells of opaque paths), instances, fast and quad edges,
+/// and fast and quad molecules (from the small paths). From back to front:
 /// - A: a red rectangle, opaque.
 /// - B: a blue circle at half opacity, over A, so instances blend over
 ///   opaques.

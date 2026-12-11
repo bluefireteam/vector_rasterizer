@@ -134,10 +134,8 @@ class MeshTarget() {
   ui.Image? image;
 }
 
-/// The buffer for the instance records of one frame in flight.
-///
-/// The buffer is hostVisible, and it's reused unless the GPU may still read
-/// it.
+/// The hostVisible buffer for the instance records of one frame in flight,
+/// reused unless the GPU may still read it.
 class MeshInstances() {
   gpu.DeviceBuffer? buffer;
 
@@ -182,16 +180,12 @@ class MeshGpu(gpu.ShaderLibrary library, int samples) {
   /// the opacity.
   static const instanceFloats = 28;
 
-  /// The floats in an instance record: the transform's 3 rows, a c tx, b d ty
-  /// and g h i, each padded to 4, then the color transform's 4 rows, scaled by
-  /// the opacity.
+  /// The bytes in an instance record.
   static const instanceBytes = 4 * instanceFloats;
 
-  /// The step that targets' sizes are multiples of, which the mesh
-  /// renderer's `AtlasPages` uses.
-  ///
-  /// This way, runs that change size a little, as moving entries make them
-  /// do, keep their targets.
+  /// The step that targets' sizes are multiples of, in the mesh renderer's
+  /// `AtlasPages`, so that runs that change size a little, as moving entries
+  /// make them do, keep their targets.
   static const targetStep = 64;
 
   /// Targets' samples per pixel, 1 or 4, as Flutter GPU allows: 1 unless
@@ -248,10 +242,8 @@ class MeshGpu(gpu.ShaderLibrary library, int samples) {
   // each is used only within a render pass, and passes run in order.
   final Map<VectorRasterizerPixelSize, gpu.Texture> _multisampledTextures = {};
 
-  /// Makes [target]'s texture [width] x [height], the size of its run's page.
-  ///
-  /// It reallocates the texture if its size differs, whether larger or
-  /// smaller.
+  /// Makes [target]'s texture [width] x [height], the size of its run's page,
+  /// reallocating it if its size differs.
   void fit(MeshTarget target, int width, int height) {
     final texture = target.texture;
     if (texture != null && texture.width == width && texture.height == height) {
@@ -468,10 +460,9 @@ class MeshGpu(gpu.ShaderLibrary library, int samples) {
   /// compiles any not compiled yet, and completes after the GPU has run the
   /// draws.
   ///
-  /// On OpenGL ES, a pipeline compiles at its first draw. That stalls the UI
-  /// thread while the renderer is created, and then the raster thread. So on
-  /// OpenGL ES the mesh renderer compiles all its pipelines when it's
-  /// created, rather than in whichever frame first draws with each.
+  /// On OpenGL ES, a pipeline compiles at its first draw, stalling the UI
+  /// thread and then the raster thread, so the mesh renderer does this when
+  /// it's created rather than in whichever frame first draws with each.
   Future<void> warmUp() {
     gpu.BufferView view(TypedData data) {
       final buffer = context.createDeviceBufferWithCopy(

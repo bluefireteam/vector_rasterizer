@@ -20,9 +20,9 @@ import 'package:vector_rasterizer/src/paths/scene_paths.dart';
 import 'package:vector_rasterizer/src/viewport_clip.dart';
 import 'package:vector_rasterizer/vector_rasterizer.dart';
 
-// The GPU renderer, and the entry points that both GPU renderers use into
-// the core (through FFI) and Flutter GPU. vector_rasterizer.dart imports this
-// file where dart:ffi is available, and gpu_stub.dart, which has the same
+// The GPU renderer, and both GPU renderers' entry points into the core (through
+// FFI) and Flutter GPU. vector_rasterizer.dart imports this file where
+// dart:nativewrappers is available, and gpu_stub.dart, with the same
 // functions, elsewhere.
 
 /// Flutter GPU's error when [checkSupport] found no context, or found that
@@ -32,10 +32,8 @@ String? contextError;
 /// Whether Impeller renders with OpenGL ES, as [checkSupport] found.
 bool openGles = false;
 
-/// The format the GPU renderer accumulates coverage in.
-///
-/// It's r32Float, unless the OpenGL ES format probe found that r32Float fails
-/// ([probeFormat]).
+/// The format the GPU renderer accumulates coverage in: r32Float, unless the
+/// OpenGL ES format probe found that it fails ([probeFormat]).
 gpu.PixelFormat accumulationFormat = gpu.PixelFormat.r32Float;
 
 /// The OpenGL ES format probe that the first GPU renderer started, if any.
@@ -78,20 +76,19 @@ void resetFormatProbe() {
   _formatChecked = false;
 }
 
-/// The largest size of atlas pages, mesh targets and viewports.
+/// The largest side of atlas pages, mesh targets and viewports.
 ///
-/// That's VectorRasterizerRenderer.maxAtlasSize, except on OpenGL ES, where
-/// it's 4096. OpenGL ES guarantees only 2048, and Flutter GPU doesn't report
-/// the device's maximum. The data texture is 4096 wide.
+/// It's VectorRasterizerRenderer.maxAtlasSize, or 4096 on OpenGL ES, which
+/// guarantees only 2048 while Flutter GPU doesn't report the device's maximum.
+/// The data texture is 4096 wide.
 int maxPageSize = VectorRasterizerRenderer.maxAtlasSize;
 
 /// Returns whether Flutter GPU can render here, for both GPU renderers.
 ///
-/// On OpenGL ES, it returns [VectorRasterizerSupport.openGles], and the
-/// renderers draw there only with VectorRasterizer.allowOpenGles. Before that,
-/// it creates a texture [textureWidth] pixels wide, which is [maxPageSize]
-/// except in tests, and returns [VectorRasterizerSupport.smallTextures] if
-/// Flutter GPU can't create it.
+/// On OpenGL ES, it returns [VectorRasterizerSupport.openGles] (which
+/// VectorRasterizer.allowOpenGles may then allow), or
+/// [VectorRasterizerSupport.smallTextures] if Flutter GPU can't create a
+/// texture [textureWidth] pixels wide: [maxPageSize], except in tests.
 VectorRasterizerSupport checkSupport(int textureWidth) {
   if (!Platform.isMacOS &&
       !Platform.isIOS &&
@@ -146,24 +143,16 @@ VectorRasterizerSupport checkSupport(int textureWidth) {
 ///
 /// Completes with null if r32Float passed, else with why each format failed.
 ///
-/// It renders [probeSvg]'s scene with curves and without. The scene is built
-/// without parsing (`src/ra_probe_scene.hpp`), so the probe checks the GPU
-/// alone: a parser bug would otherwise fail it as if the GPU drew wrongly.
-/// It renders before it returns, then reads the pixels back through a
-/// canvas, alongside the app's frames.
+/// It renders [probeSvg]'s scene ([_renderProbe]), then reads the pixels back
+/// alongside the app's frames. With [apply], an r32Float failure sets
+/// [accumulationFormat] to r16g16b16a16Float, which renderers switch to at
+/// their next frame: at once if rendering throws, as where r32Float textures
+/// can't be made, and otherwise after the readback, so frames rendered
+/// meanwhile may be wrong. If r16g16b16a16Float fails too, the renderers keep
+/// drawing wrongly, and only VectorRasterizer.supportDetail says so.
 ///
-/// With [apply], an r32Float failure sets [accumulationFormat] to
-/// r16g16b16a16Float, which renderers switch to at their next frame. That
-/// happens at once if rendering throws, as creating an r32Float texture does
-/// where the format isn't supported. Otherwise it happens after the pixels
-/// are read back, so the frames rendered meanwhile may be wrong. The probe
-/// then checks r16g16b16a16Float the same way. If that fails too, the
-/// renderers keep drawing, wrongly, and only VectorRasterizer.supportDetail
-/// reports it.
-///
-/// For tests, [fail] names formats to treat as failing, as
-/// VectorRasterizer.debugFailFormatProbe does. The probe runs wherever the
-/// renderer can, because tests also check it on Metal and Vulkan.
+/// [fail] is VectorRasterizer.debugFailFormatProbe. The probe runs wherever
+/// the renderer can, so that tests also check it on Metal and Vulkan.
 Future<String?> probeFormat(
   gpu.ShaderLibrary library,
   Set<String> fail, {
@@ -233,12 +222,12 @@ FutureOr<String?> _probe(
 /// are as expected.
 ///
 /// It renders before it returns, so rendering exceptions are thrown at once.
-/// The pixels are read back afterwards.
 Future<String?> _renderProbe(
   gpu.ShaderLibrary library,
   gpu.PixelFormat format,
 ) {
-  // Built without parsing, so that a parser bug can't fail the GPU check.
+  // Built without parsing (src/ra_probe_scene.hpp), so that a parser bug
+  // can't fail the check as if the GPU drew wrongly.
   final scene = AtlasScene(ra.Scene.probe());
   final AtlasRenderer renderer;
   try {
@@ -346,14 +335,12 @@ Future<gpu.ShaderLibrary> _library() async {
 VectorRasterizerScene parseScene(Uint8List bytes) =>
     AtlasScene(ra.Scene.fromSvgBytes(bytes));
 
-/// Creates a GPU renderer with [slots] frames in flight.
+/// Creates a GPU renderer with [slots] frames in flight, where it's supported.
 ///
-/// VectorRasterizerRenderer.create calls this only where the renderer is
-/// supported. On OpenGL ES, the first renderer starts the format probe, passing
-/// [fail] to [probeFormat]. Each renderer there also compiles its pipelines
-/// when it's created, and this completes after the GPU has run them
-/// ([GpuRenderer.warmUp]). If that takes longer than [timeout], it disposes of
-/// the renderer and throws [TimeoutException].
+/// On OpenGL ES, the first renderer starts the format probe with [fail], and
+/// this completes after the GPU has run the renderer's pipelines
+/// ([GpuRenderer.warmUp]), or disposes of the renderer and throws
+/// [TimeoutException] after [timeout].
 Future<VectorRasterizerRenderer> createRenderer(
   int slots,
   Set<String> fail,
@@ -385,10 +372,8 @@ Future<void> _warmUp(
   }
 }
 
-/// Imports an SVG's [bytes] as a scene for the mesh renderer.
-///
-/// It flattens the curves for the largest size the scene is drawn at, when
-/// its longer side is [maxSize] device pixels.
+/// Imports an SVG's [bytes] as a scene for the mesh renderer, flattening its
+/// curves for a longer side of [maxSize] device pixels.
 VectorRasterizerScene parseMeshScene(Uint8List bytes, double maxSize) =>
     MeshScene(ra.Mesh.fromSvgBytes(bytes, maxSize: maxSize));
 
@@ -453,13 +438,11 @@ List<ra.PathDraw> _pathDraws(ScenePaths paths) => [
       ),
 ];
 
-/// Creates a mesh renderer with [slots] frames in flight.
+/// Creates a mesh renderer with [slots] frames in flight, and [samples]
+/// samples per pixel where offscreen MSAA is supported.
 ///
-/// Its targets have [samples] samples per pixel where offscreen MSAA is
-/// supported. Like [createRenderer], it's called only where the renderer is
-/// supported. On OpenGL ES, the renderer compiles its pipelines when it's
-/// created, and this completes after the GPU has run them (`MeshGpu.warmUp`).
-/// After [timeout], it throws as [createRenderer] does.
+/// On OpenGL ES, it waits for the pipelines (`MeshGpu.warmUp`) as
+/// [createRenderer] does.
 Future<VectorRasterizerRenderer> createMeshRenderer(
   int slots,
   int samples,
@@ -511,18 +494,10 @@ class AtlasScene(final ra.Scene scene) implements VectorRasterizerScene {
 
 /// The GPU renderer.
 ///
-/// Once per frame, it renders all the frame's runs into atlas pages:
-/// textures that hold each run's parts, the groups of its overlapping
-/// entries ([AtlasParts]). Each run then draws as images of its parts'
-/// rectangles on those pages.
-///
-/// It keeps [slots] frames in flight, each with its own atlas textures, so a
-/// frame's images stay valid for [slots] frames, until it renders into the
-/// same textures again.
-///
-/// It accumulates coverage in [accumulationFormat], and switches format when
-/// the format probe changes it, unless it was created with its own
-/// [_format].
+/// Once per frame, it renders all runs' parts ([AtlasParts]) into atlas
+/// pages, one set per frame in flight. It accumulates coverage in
+/// [accumulationFormat], following the format probe, unless it was created
+/// with its own [_format].
 class AtlasRenderer._(
   gpu.ShaderLibrary library,
   @override final int slots, [
@@ -1309,12 +1284,11 @@ class AtlasFrame._(final AtlasRenderer _renderer)
     _renderer._list.setEntries(_native, n);
   }
 
-  /// Returns the transform the core draws entry [i] with, and its device clip,
-  /// as the last [render] wrote them, rounded to floats.
+  /// Returns the transform (a b c d tx ty, in device space) and device clip
+  /// (lx ly ux uy) that the last [render] wrote for entry [i], as floats, for
+  /// tools that render the same list natively.
   ///
-  /// The transform is a b c d tx ty in device space, and the clip is lx ly ux
-  /// uy. Returns null before [render], or for an entry that's in no placed
-  /// part. Tools use this to render the same list natively.
+  /// Returns null before [render], or for an entry in no placed part.
   ({List<double> transform, List<double> clip})? coreEntry(int i) {
     final q = _entryParts[i];
     if (!_rendered || q < 0 || _parts[7 * q] < 0) {
@@ -1522,9 +1496,8 @@ class _PageTargets() {
   ui.Image image(gpu.Texture texture) {
     if (!identical(texture, _texture)) {
       _texture = texture;
-      // The replaced image is the one this page had `slots` frames ago, the
-      // last time this frame-in-flight slot rendered.
-      // VectorRasterizerRunPart.image is valid only until this point. A picture
+      // The replaced image is this slot's from `slots` frames ago, which is
+      // why VectorRasterizerRunPart.image is valid only until then. A picture
       // that drew it keeps its own reference.
       _image?.dispose();
       _image = texture.asImage();

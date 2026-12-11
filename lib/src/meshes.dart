@@ -11,21 +11,17 @@ import 'package:vector_rasterizer/src/mesh_gpu.dart';
 import 'package:vector_rasterizer/src/viewport_clip.dart';
 import 'package:vector_rasterizer/vector_rasterizer.dart';
 
-// The mesh renderer. It imports SVGs and plain paths once into meshes, whose
-// triangles stay in GPU buffers. Each frame, it draws the scenes added to
-// each run (the run's entries), with their transforms, into a target texture
-// of the run's own.
+// The mesh renderer: it imports scenes once into meshes that stay in GPU
+// buffers, and each frame draws each run's entries into a target of its own.
 
-/// A scene imported into a mesh for the mesh renderer: an SVG or plain
-/// paths.
+/// A scene imported into a mesh for the mesh renderer.
 ///
-/// Its triangles are in the scene's units. They're uploaded to GPU buffers
-/// the first time a run adds the scene, and stay there until the scene is
-/// disposed of. A scene made without a GPU, as in unit tests, still has the
-/// import's bounds and counts.
+/// Its triangles, in the scene's units, are uploaded the first time a run
+/// adds the scene, and stay on the GPU until it's disposed of. A scene made
+/// without a GPU, as in unit tests, still has the import's bounds and
+/// counts.
 class MeshScene(ra.Mesh mesh) implements VectorRasterizerScene {
-  /// Creates a scene of [mesh], which it keeps until a run first adds the
-  /// scene and uploads it.
+  /// Creates a scene of [mesh], which it keeps until it's uploaded.
   this
     : _mesh = mesh,
       bounds = _rect(mesh.bounds),
@@ -101,18 +97,13 @@ class MeshScene(ra.Mesh mesh) implements VectorRasterizerScene {
 /// The mesh renderer, which renders each run into a target texture of its
 /// own.
 ///
-/// Each of the [slots] frames in flight has its own pool of targets. So a
-/// frame's images stay valid for [slots] frames, until the renderer renders
-/// into that pool again. Targets have the requested samples per pixel, 1 or
-/// 4, where offscreen MSAA is supported, else 1.
+/// Each of the [slots] frames in flight has its own pool of targets, so a
+/// frame's images stay valid until the renderer renders into that pool
+/// again.
 ///
-/// A run's targets have the same size in every frame in flight, so they
-/// share one multisampled texture. They're sized as atlas pages are, with one
-/// page per run ([AtlasPages]). They grow at once. They shrink at the end of
-/// a window of 120 frames that all needed less than [shrinkBelow] of their
-/// area, or at the end of the first window after a viewport change. The
-/// renderer releases the targets of runs that no frame needed for a whole
-/// window.
+/// Targets are sized as atlas pages are, one page per run ([AtlasPages]). A
+/// run's targets have the same size in every frame in flight, so they share
+/// one multisampled texture.
 class MeshRenderer(
   gpu.ShaderLibrary library,
   @override final int slots,
@@ -200,8 +191,7 @@ class MeshRenderer(
   /// Ends a [width] x [height] frame whose runs needed targets of the sizes
   /// in [needs].
   ///
-  /// At the end of a window, the targets' sizes shrink. It releases the
-  /// targets of runs that no frame had for a window, and the multisampled
+  /// It releases the targets that [AtlasPages] dropped, and the multisampled
   /// textures whose size no target has any more.
   void _endFrame(int width, int height, List<VectorRasterizerPixelSize> needs) {
     _sizes.endFrame(width, height, needs);
@@ -497,11 +487,9 @@ class MeshFrame._(final MeshRenderer _renderer)
     run._entries.add(i);
   }
 
-  /// Places [run] in the next target of the frame's slot.
-  ///
-  /// The run covers its entries' bounds plus the margin, rounded out to whole
-  /// pixels and clipped to the run's clip. Its target is the size of its
-  /// page, which fits that area.
+  /// Places [run] in the next target of the frame's slot, sized by its page
+  /// to fit its entries' bounds plus the margin, in whole pixels, within its
+  /// clip.
   void _place(MeshRun run) {
     run._placed = true;
     if (run._entries.isEmpty) {
@@ -587,24 +575,23 @@ class MeshFrame._(final MeshRenderer _renderer)
       final buffer = gpu.upload(instances, _records, count);
       uploadMicros = watch.elapsedMicroseconds;
       watch.reset();
-      // Consecutive entries that show the same scene make one draw. For an
-      // opaque mesh, or a mesh with strips, the draw splits where entries
-      // start or stop keeping the scene's alpha. Entries of an opaque mesh
-      // that keep its alpha draw without blending. Entries of a mesh with
-      // strips that keep its alpha draw the strips, which keep strokes at
-      // their least width on screen. The other entries draw the strokes'
-      // unions instead, as a strip would blend twice where it overlaps
-      // itself. For a mesh with gradients, the draw also splits where entries
-      // start or stop having a color transform, or where it changes. Only
-      // draws of entries with a color transform get it as a uniform, which
-      // each fragment reads.
+      // Consecutive entries of the same scene make one draw, split where
+      // entries start or stop keeping the scene's alpha, for an opaque mesh
+      // or one with strips:
+      // - An opaque mesh's entries that keep its alpha draw without blending.
+      // - A mesh with strips: entries that keep its alpha draw the strips,
+      //   which keep strokes at their least width on screen. The others draw
+      //   the strokes' unions, as a strip would blend twice where it
+      //   overlaps itself.
+      // For a mesh with gradients, draws also split where entries' color
+      // transforms change: only draws of entries with one get it, as a
+      // uniform.
       //
-      // An opaque mesh without strips or gradients gives an unblended draw of
-      // its own only to [_leastUnblended] or more consecutive entries that
-      // keep its alpha, or to all of the scene's consecutive entries when
-      // they all keep it. Shorter groups join the blended draw of the entries
-      // around them. That looks the same, as blending an opaque color changes
-      // nothing, and a draw costs more to encode than blending a few entries.
+      // An opaque mesh without strips or gradients gets an unblended draw only
+      // for [_leastUnblended] or more such entries in a row, or when all of
+      // the scene's entries in a row keep its alpha. Shorter groups join the
+      // blended draw around them: blending an opaque color changes nothing,
+      // and a draw costs more to encode than blending a few entries.
       var first = 0;
       for (final (r, run) in _placed.indexed) {
         gpu.beginPass(run._target!, buffer);

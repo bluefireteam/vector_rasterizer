@@ -3,35 +3,29 @@ import 'dart:math' as math;
 import 'package:vector_rasterizer/vector_rasterizer.dart'
     show VectorRasterizerPixelSize, VectorRasterizerRenderer;
 
-/// The sizes of a renderer's pages, without their textures.
-///
-/// The GPU renderer keeps the textures of its atlas pages itself. The mesh
-/// renderer uses one page per run: the size of the run's target, which is the
-/// same in every frame in flight.
+/// The sizes of a renderer's pages, without their textures: the GPU
+/// renderer's atlas pages, or the mesh renderer's run targets, one page per
+/// run.
 ///
 /// Page sizes are multiples of [step]. A page grows at once to what a frame
-/// needs. It shrinks rarely, because reallocating its textures stalls. On the
-/// Android emulator's Vulkan, reallocating them back and forth every frame
-/// also garbled frames or hung the GPU.
+/// needs, but shrinks rarely, because reallocating its textures stalls, and
+/// on the Android emulator's Vulkan, reallocating them every frame garbled
+/// frames or hung the GPU.
 ///
-/// So a page shrinks at most once every [window] frames. At the end of each
-/// window, it shrinks to the largest size those frames needed, if that size
-/// is below [shrinkBelow] of its area. When the viewport changes size, as
-/// with a rotation or a window resize, a new window starts. At its end, the
-/// page shrinks to what that window's frames needed, however little that
-/// saves. [trim] shrinks the pages to the last frame's needs at once.
-///
-/// It releases the last page once no frame has needed it for [window]
-/// frames, then the page before it, and so on.
+/// So at the end of each [window] of frames, a page shrinks to the largest
+/// size those frames needed, if that's below [shrinkBelow] of its area. After
+/// the viewport changes size, it shrinks to that window's needs whatever they
+/// save. [trim] shrinks pages at once. The last page is released once no
+/// frame has needed it for [window] frames, then the one before it, and so
+/// on.
 class AtlasPages(
   final int maxSize, {
   final int window = 120,
   final int step = VectorRasterizerRenderer.atlasStep,
   final double shrinkBelow = 0.5,
 }) {
-  /// How many times pages have changed size, new pages included.
-  ///
-  /// Each change reallocates the page's textures.
+  /// How many times pages have changed size, new pages included, each
+  /// reallocating the page's textures.
   int resizes = 0;
 
   final List<int> _widths = [];
@@ -55,9 +49,8 @@ class AtlasPages(
   VectorRasterizerPixelSize operator [](int p) =>
       (width: _widths[p], height: _heights[p]);
 
-  /// Grows page [p] to fit [w] x [h], and returns its size.
-  ///
-  /// When [p] equals [length], this adds a new page of that size.
+  /// Grows page [p], or a new page when [p] is [length], to fit [w] x [h],
+  /// and returns its size.
   VectorRasterizerPixelSize fit(int p, int w, int h) {
     if (p == length) {
       _widths.add(0);
@@ -74,13 +67,9 @@ class AtlasPages(
 
   /// Ends a frame for a [width] x [height] viewport.
   ///
-  /// [needs] holds the extents of the pages that the frame's runs needed,
-  /// packed together. At the end of a window, this shrinks the pages. It
-  /// also releases the last pages that no frame needed for [window] frames.
-  ///
-  /// [used] is the number of pages the frame drew on, which is more than
-  /// [needs] holds when runs placed early spread over more pages. Those pages
-  /// aren't idle either.
+  /// [needs] holds the page extents that the frame's runs needed, packed
+  /// together. [used] is the number of pages the frame drew on, which runs
+  /// placed early can make more than [needs] holds: those aren't idle either.
   void endFrame(
     int width,
     int height,
@@ -124,8 +113,8 @@ class AtlasPages(
     }
   }
 
-  /// Shrinks the pages to the last frame's needs, and releases the pages it
-  /// didn't need.
+  /// Shrinks the pages to the last frame's needs, and releases the pages that
+  /// frame didn't need.
   void trim() {
     _shrink(_lastNeeds);
     while (length > _lastNeeds.length) {
@@ -133,10 +122,8 @@ class AtlasPages(
     }
   }
 
-  /// Shrinks the pages to [needs].
-  ///
-  /// With [rarely], it shrinks only the pages whose new area would be below
-  /// [shrinkBelow] of their area.
+  /// Shrinks the pages to [needs], or with [rarely], only those whose new
+  /// area would be below [shrinkBelow] of their area.
   void _shrink(List<VectorRasterizerPixelSize> needs, {bool rarely = false}) {
     for (var p = 0; p < length && p < needs.length; p++) {
       final w = math.min(_widths[p], _up(needs[p].width));

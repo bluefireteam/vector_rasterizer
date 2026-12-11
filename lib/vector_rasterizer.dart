@@ -366,9 +366,10 @@ class SvgOutline._(
 /// a hole's halo. Halos add light: they add up where they overlap, and a
 /// black one is invisible.
 ///
-/// Each stroke wider than about 2.7 pixels also gets a core over it, nearly
-/// white along its middle. With [VectorRasterizerGlow.widths], fills get a
-/// core too. A faded entry shows its cores over their draws.
+/// Each stroke also gets a core over it, nearly white along its middle,
+/// which keeps the stroke's color where it's under about 2.7 pixels wide.
+/// With [VectorRasterizerGlow.widths], fills get a core too. A faded entry
+/// shows its cores over their draws.
 ///
 /// The scene creates halos and cores once, as triangles, so a glow takes no
 /// extra pass, and entries' opacities and color transforms apply to it.
