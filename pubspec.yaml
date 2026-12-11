@@ -1,6 +1,6 @@
 name: vector_rasterizer
 description: "Renders SVG and vector path scenes on the GPU, with a native C++ core and Flutter GPU, falling back to dart:ui Canvas on Skia and the web."
-version: 0.2.1
+version: 0.2.2
 repository: https://github.com/bluefireteam/vector_rasterizer
 issue_tracker: https://github.com/bluefireteam/vector_rasterizer/issues
 topics:

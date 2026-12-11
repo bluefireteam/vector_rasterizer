@@ -3,6 +3,31 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## 2026-12-11
+
+### Changes
+
+---
+
+Packages with breaking changes:
+
+ - There are no breaking changes in this release.
+
+Packages with other changes:
+
+ - [`vector_rasterizer` - `v0.2.2`](#vector_rasterizer---v022)
+
+---
+
+#### `vector_rasterizer` - `v0.2.2`
+
+ - **FIX**: Restore the pub.dev SDK label and clean up the docs ([#23](https://github.com/bluefireteam/vector_rasterizer/issues/23)). ([ae02fff3](https://github.com/bluefireteam/vector_rasterizer/commit/ae02fff3157323b1f323b7b9ea0a51abf9a1bb6f))
+
+## 0.2.2
+
+ - **FIX**: Restore the pub.dev SDK label and clean up the docs ([#23](https://github.com/bluefireteam/vector_rasterizer/issues/23)). ([ae02fff3](https://github.com/bluefireteam/vector_rasterizer/commit/ae02fff3157323b1f323b7b9ea0a51abf9a1bb6f))
+
+
 ## 2026-12-05
 
 ### Changes
