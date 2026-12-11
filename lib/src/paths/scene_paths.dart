@@ -19,12 +19,11 @@ import 'package:vector_rasterizer/vector_rasterizer.dart'
         VectorRasterizerPaintedPolygons,
         VectorRasterizerPolygons;
 
-/// Returns why the GPU renderers can't draw with [paint], or null if they can.
+/// Returns why the GPU renderers can't draw with [paint], or null if they can
+/// (`VectorRasterizerScene.canDraw`).
 ///
-/// They draw only a plain sRGB color, with [ui.BlendMode.srcOver] and
-/// antialiasing, as a fill or as a stroke of a positive width. [ScenePaths]
-/// copies only those fields of a paint, and a stroke's cap, join and miter
-/// limit.
+/// [ScenePaths] copies only the fields they draw: the color, the style, and
+/// a stroke's width, cap, join and miter limit.
 String? undrawable(ui.Paint paint) {
   if (paint.shader != null) {
     return 'A shader';
@@ -195,10 +194,8 @@ class ScenePaths._(
     'contours',
   );
 
-  /// Each draw's path and paint, for the canvas renderer.
-  ///
-  /// The list, and the paths of any polygons, are made the first time it's
-  /// read.
+  /// Each draw's path and paint, for the canvas renderer, made with the
+  /// polygons' paths when it's first read.
   late final List<VectorPath> draws = [
     for (final (i, paint) in paints.indexed)
       VectorPath(

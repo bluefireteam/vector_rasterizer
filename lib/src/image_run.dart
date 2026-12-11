@@ -2,10 +2,8 @@ import 'dart:ui' as ui;
 
 import 'package:vector_rasterizer/vector_rasterizer.dart';
 
-/// A run drawn as images, from its parts' rectangles.
-///
-/// The GPU renderer's parts are rectangles of its atlas pages. A mesh run has
-/// one part, its own target.
+/// A run drawn as images of its parts: rectangles of the GPU renderer's atlas
+/// pages, or a mesh run's own target.
 abstract class ImageRun() extends VectorRasterizerRun {
   /// Whether its renderer was disposed of, along with its parts' images.
   bool get rendererDisposed;
@@ -27,17 +25,15 @@ abstract class ImageRun() extends VectorRasterizerRun {
     if (paint == null) {
       return _drawParts(canvas, scale, plain);
     }
-    // Drawing the images with the paint gives the same pixels as a layer
-    // with that paint, without the layer's offscreen pass. A layer is still
-    // needed:
+    // Drawing the images with the paint gives a layer's pixels without its
+    // offscreen pass. A layer is still needed:
     // - unbounded, for an image or mask filter, which reaches outside the
     //   images.
     // - for several parts with a blend mode that changes what's under
-    //   transparent pixels, such as the gaps between the parts.
-    // The second case takes a layer bounded to the parts and also clipped to
-    // those bounds, because Impeller treats a layer's bounds only as a hint.
-    // An unclipped srcIn layer clears the whole canvas around the parts,
-    // whereas an image drawn with srcIn clears only its own rectangle.
+    //   transparent pixels, such as the gaps between parts. That layer is
+    //   bounded to the parts and clipped to them too, because Impeller treats
+    //   a layer's bounds only as a hint: an unclipped srcIn layer would clear
+    //   the whole canvas around the parts.
     final filtered = paint.imageFilter != null || paint.maskFilter != null;
     if (filtered) {
       canvas.saveLayer(null, paint);

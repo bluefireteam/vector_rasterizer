@@ -17,15 +17,15 @@ import 'dart:math' show max, min, sqrt;
 import 'dart:typed_data';
 import 'dart:ui' show Offset, Path, PathMetric, Tangent;
 
-/// Paths' contours, flattened to polylines within a tolerance.
+/// Paths' contours, flattened to polylines within a tolerance, which the GPU
+/// renderers draw as they draw an SVG's paths.
 ///
-/// The GPU renderers draw them the same way as an SVG's paths. A [Path]
-/// doesn't expose its commands, so this class reads its contours back with
-/// [Path.computeMetrics] and samples them along their tangents. Each contour
-/// keeps its direction, so holes stay holes with either fill type. It also
-/// keeps its corners at their exact positions. An open contour stays open, as
-/// a stroke needs, and a fill closes it. Contours of zero length are left
-/// out, as [Path.computeMetrics] skips them.
+/// A [Path] doesn't expose its commands, so this reads its contours back with
+/// [Path.computeMetrics] and samples them along their tangents. Contours keep
+/// their direction, so holes stay holes with either fill type, and their
+/// corners at their exact positions. Open contours stay open, as a stroke
+/// needs, and a fill closes them. Zero-length contours are left out, as
+/// [Path.computeMetrics] skips them.
 final class PathContours._(
   /// The polylines' points, x then y, contour after contour, in the paths'
   /// units. A closed contour's first point isn't repeated at its end.
@@ -409,9 +409,8 @@ class _ContourSampler(
   /// Joins a closed contour's end to its start.
   ///
   /// It drops the end point, which repeats the start, and makes the start a
-  /// corner if the tangents there differ. Only a contour whose metric is
-  /// closed counts as closed. A contour that ends where it starts without
-  /// being closed stays open and keeps both ends.
+  /// corner if the tangents there differ. A contour that ends where it starts
+  /// but whose metric isn't closed stays open: see the header.
   void _close(Tangent first, Tangent last) {
     isClosed = points.length > 1 && _metric.isClosed;
     if (!isClosed) {

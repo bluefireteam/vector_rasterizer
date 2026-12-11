@@ -10,8 +10,8 @@ import 'package:vector_rasterizer/src/core.dart' as ra;
 /// render pass, which puts it in a defined layout for Impeller's Vulkan
 /// backend.
 ///
-/// On iOS and macOS, Flutter GPU draws with Metal, which needs no such write,
-/// so they skip zeroing the whole texture. OpenGL ES keeps it.
+/// Metal, on iOS and macOS, needs no such write, so they skip zeroing the
+/// whole texture there. OpenGL ES keeps it.
 final bool writesNewTargets = !Platform.isIOS && !Platform.isMacOS;
 
 /// Draws the core's frames with Flutter GPU.
@@ -416,14 +416,11 @@ class GpuRenderer(
   /// Draws once into scratch textures with each pipeline state that [render]
   /// uses, and completes after the GPU has run the draws.
   ///
-  /// This compiles the states that aren't compiled yet: clear, opaques
-  /// without and with blending, the four kinds of edges and molecules, and
-  /// instances. Each state compiles when it first draws, which stalls the
-  /// thread that runs the draw. On OpenGL ES, that's partly the UI thread,
-  /// while the renderer is created, and partly the raster thread afterwards.
-  /// So on OpenGL ES,
-  /// the GPU renderer compiles all the states when it's created, rather than
-  /// at whichever frame first draws with each.
+  /// The states are clear, opaques without and with blending, the four kinds
+  /// of edges and molecules, and instances. On OpenGL ES, each state compiles
+  /// when it first draws, partly on the UI thread and partly on the raster
+  /// thread, so the GPU renderer warms them all up when it's created rather
+  /// than stalling whichever frame first draws with each.
   Future<void> warmUp() {
     final done = Completer<void>();
     for (var step = 0; step < 8; step++) {
@@ -622,11 +619,10 @@ class GpuRenderer(
         height,
         format: colorFormat,
       );
-      // Writes the new texture once, which puts it in a defined layout before
-      // its first render pass. Impeller's Vulkan backend reuses that pass for
-      // later ones, so they would all begin in an undefined layout otherwise.
-      // The byte count comes from the texture's own size, because a format's
-      // pixels may not be 4 bytes, as with wide gamut formats.
+      // See writesNewTargets. Impeller's Vulkan backend reuses the first
+      // render pass for later ones, so they would all begin in an undefined
+      // layout otherwise. The byte count comes from the texture's own size,
+      // as wide gamut formats' pixels aren't 4 bytes.
       if (writesNewTargets) {
         slot.target!.overwrite(
           ByteData(slot.target!.getBaseMipLevelSizeInBytes()),
@@ -739,10 +735,8 @@ enum _PassKind() {
   edges,
 }
 
-/// The textures of a frame in flight.
-///
-/// They are its target, the data and colors textures it reads, and the
-/// staging buffer they're uploaded through.
+/// The textures of a frame in flight: its target, the data and colors
+/// textures it reads, and the staging buffer they're uploaded through.
 class RenderTargets() {
   gpu.Texture? target;
   gpu.Texture? data;
@@ -756,9 +750,8 @@ class RenderTargets() {
   gpu.DeviceBuffer? _blitting;
 }
 
-/// The textures that frames in flight share: depth and accumulation.
-///
-/// Only a frame's own command buffers use them.
+/// The textures that frames in flight share, depth and accumulation, as only
+/// a frame's own command buffers use them.
 class SharedTargets() {
   gpu.Texture? depth;
   gpu.Texture? accumulation;

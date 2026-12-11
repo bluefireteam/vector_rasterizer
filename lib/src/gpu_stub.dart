@@ -3,8 +3,8 @@ import 'dart:typed_data';
 import 'package:vector_rasterizer/src/paths/scene_paths.dart';
 import 'package:vector_rasterizer/vector_rasterizer.dart';
 
-// This file replaces atlas.dart where dart:ffi isn't available, as on the
-// web. There, only the canvas renderer works.
+// This file replaces atlas.dart where dart:nativewrappers (needed by
+// flutter_gpu) isn't available like on web, which uses the canvas renderer.
 
 String? contextError;
 

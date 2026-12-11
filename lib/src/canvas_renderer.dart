@@ -51,12 +51,13 @@ class CanvasScene._(final CanvasPaths paths) implements VectorRasterizerScene {
   @override
   int get pathCount => paths.drawCount;
 
-  /// Draws the paths into [canvas], in the scene's coordinates.
+  /// Draws the paths into [canvas], in the scene's coordinates, with
+  /// [opacity] scaling each path's alpha and [colorFilter] filtering its
+  /// color.
   ///
-  /// [opacity] scales each path's alpha, and [colorFilter] filters its color.
-  /// With [VectorRasterizer.canvasPictures] on, an [opacity] of 1 and no
-  /// filter, it draws a picture of the paths that it records once, unless the
-  /// scene was disposed of.
+  /// With [VectorRasterizer.canvasPictures], an [opacity] of 1 and no
+  /// filter, it draws a picture of the paths recorded once, unless the scene
+  /// was disposed of.
   void draw(
     ui.Canvas canvas, {
     double opacity = 1,
@@ -364,21 +365,19 @@ class CanvasRun._(final CanvasFrame _frame, @override final int index)
     if (_count == 0) {
       return;
     }
-    // Make the layer in the canvas's units, as the GPU renderer does for its
-    // image, so that the paint's filters, such as a blur's sigma, are in
-    // those units. Impeller applies them with the transform at the layer's
-    // restore, while Skia uses the transform at its save. So the scale is
-    // saved and restored inside the layer.
+    // The layer is in the canvas's units, as the GPU renderer's image is, so
+    // that the paint's filters, such as a blur's sigma, are too. Impeller
+    // applies them with the transform at the layer's restore, and Skia with
+    // the one at its save, so the scale is saved and restored inside it.
     //
-    // A bounded layer is also clipped, because a layer's bounds are only a
-    // hint. A blend mode such as srcIn would otherwise clear the whole canvas
-    // around the entries, whereas the GPU renderer's images clear only their
-    // own rectangles. The clip is a unit wider than the bounds, so that its
-    // antialiased edge misses the entries' edges.
+    // A bounded layer is also clipped, as its bounds are only a hint: a blend
+    // mode such as srcIn would otherwise clear the whole canvas, where the
+    // GPU renderer's images clear only their rectangles. The clip is a unit
+    // wider, so its antialiased edge misses the entries'.
     //
-    // CanvasKit drops some pictures drawn near the viewport's clip edge, even
-    // though they lie inside it, so on CanvasKit the run draws without that
-    // clip. A WebAssembly build uses skwasm, which draws them.
+    // CanvasKit drops some pictures drawn near the viewport's clip edge,
+    // though they lie inside it, so there the run skips that clip. skwasm, in
+    // WebAssembly builds, draws them.
     const clipped = !kIsWeb || kIsWasm;
     final bounds = paint == null ? null : _layerBounds(paint, scale);
     if (bounds != null) {
@@ -461,15 +460,12 @@ class CanvasRun._(final CanvasFrame _frame, @override final int index)
   }
 
   /// Returns the bounds of a layer drawn with [paint] around the entries, in
-  /// units of [scale] device pixels, or null for no bounds.
+  /// units of [scale] device pixels, or null if [paint] has an image or mask
+  /// filter, which can draw outside its content.
   ///
-  /// A layer's cost grows with its area, so the bounds are what the entries
-  /// that it draws can paint, one device pixel wider for antialiasing. For an
-  /// entry with a corner behind the eye, they include the whole viewport,
-  /// which the entries are clipped to. The bounds are null if [paint] has an
-  /// image or a mask filter, which can draw outside its content. Otherwise,
-  /// it records in [_shown] which entries paint in the viewport and the
-  /// run's clip.
+  /// A layer's cost grows with its area, so the bounds are what the shown
+  /// entries can paint, a device pixel wider for antialiasing. It records in
+  /// [_shown] which entries paint in the viewport and the run's clip.
   ui.Rect? _layerBounds(ui.Paint paint, double scale) {
     if (paint.imageFilter != null || paint.maskFilter != null) {
       return null;

@@ -184,10 +184,8 @@ external RaParams ra_list_params(Pointer<RaListHandle> list);
 @Native<RaBounds Function(Pointer<RaListHandle>)>()
 external RaBounds ra_list_bounds(Pointer<RaListHandle> list);
 
-/// Sets the list's color matrices, which the next entries refer to.
-///
-/// [matrices] holds [count] 4 x 4 matrices, 16 floats each. An entry picks
-/// one with its color matrix field, at offset [listEntryColorMatrix].
+/// Sets the list's color matrices, [count] of 16 floats each, which the next
+/// entries refer to: see `SceneList.setColorMatrices`.
 @Native<Void Function(Pointer<RaListHandle>, Pointer<Float>, Uint64)>(
   isLeaf: true,
 )
@@ -197,12 +195,8 @@ external void ra_list_set_color_matrices(
   int count,
 );
 
-/// Replaces the list's scenes with [entries], in order.
-///
-/// [entries] holds [count] RaListEntry structs of [listEntrySize] bytes each.
-/// Each one holds a scene pointer, a RaTransform, a RaBounds clip in device
-/// pixels, a float opacity and a uint32 color matrix. The color matrix is 0
-/// for none, or 1 + the matrix's index in the list's color matrices.
+/// Replaces the list's scenes with [count] RaListEntry structs at [entries]:
+/// see `SceneList.setEntries`.
 @Native<Void Function(Pointer<RaListHandle>, Pointer<Uint8>, Uint64)>(
   isLeaf: true,
 )
@@ -212,6 +206,8 @@ external void ra_list_set_entries(
   int count,
 );
 
+// RaListEntry's size and field offsets, which a static_assert in
+// ra_capi.cpp checks.
 const listEntrySize = 56;
 const listEntryCtm = 8;
 const listEntryDeviceClip = 32;

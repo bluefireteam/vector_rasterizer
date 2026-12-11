@@ -2,9 +2,9 @@
 /// and the frames that a GPU host draws.
 ///
 /// vector_rasterizer.dart renders them. This library is internal and native
-/// only: it imports dart:ffi, so the package imports it only where
-/// `dart.library.ffi` is available. The package's tests use it to check
-/// frames.
+/// only: it imports dart:ffi, so the package imports it only on native
+/// platforms, where `dart.library.nativewrappers` is available. The package's
+/// tests use it to check frames.
 library;
 
 import 'dart:ffi';
@@ -88,38 +88,32 @@ class const PathDraw({
   final bool separate = false,
 });
 
-/// A glow around the paths of a [Mesh.fromPaths], like a neon tube's.
+/// A neon tube's glow around the paths of a [Mesh.fromPaths]: a halo under
+/// each path, and a core over strokes and, with [inWidths], over fills.
 ///
-/// A glow adds a halo under each path, and a core over strokes and, with
-/// [inWidths], over fills.
+/// A stroked path's halo spreads on both sides of its polylines. A filled
+/// path's spreads outward from each closed contour, in the direction that its
+/// winding gives, so a hole's halo lies hidden inside the fill. Halos fade out
+/// to their own edge, add up where they overlap, and add light: they cover
+/// what's under them as much as their color's strongest channel, so a black
+/// halo has no effect.
 ///
-/// A halo lies under all of a path's draws. If a draw strokes the path, the
-/// halo spreads on both sides of the path's polylines. Otherwise it spreads
-/// outward from each contour, closed, in the direction that the contour's
-/// winding gives. So a hole's halo lies inside the fill, where it's hidden. A
-/// halo fades out from the path's edge to its own edge, and overlapping halos
-/// add up. A halo is light: it covers what's under it as much as its color's
-/// strongest channel. So a black halo, or one tinted to black, has no effect.
+/// A core turns near white down the middle of its draw, and keeps the draw's
+/// color at its edges, or throughout where it's narrower than about 2.7
+/// pixels. With [inWidths], a fill that no draw strokes gets a core too,
+/// reaching inward by half the shorter edge from each contour that's neither
+/// inside another nor around one. Hairlines get no core. With an opacity, a
+/// core shows over its draw.
 ///
-/// A core turns near white down the middle of its draw and keeps the draw's
-/// color at its edges. A core narrower than about 2.7 pixels keeps the draw's
-/// color throughout. A stroke's core runs along the stroke. With [inWidths],
-/// which treats a fill as a line, a fill also gets a core if no draw strokes
-/// its path. That core reaches inward from each contour that's neither inside
-/// another contour nor around one, by half the shorter edge at each point. A
-/// hairline has no core. When drawn with an opacity, a core shows over its
-/// draw.
-///
-/// A glow whose [radius] or [strength] isn't positive doesn't show, and is the
-/// same as no glow.
+/// A glow whose [radius] or [strength] isn't positive is the same as no glow.
 class const Glow({
   /// How far its halo reaches, from a stroke's center line or from a fill's
   /// contour.
   required final double radius,
 
   /// Its halo's alpha at the path's edge, as a fraction from 0 to 1 of its
-  /// color's alpha. Just outside the path, the halo starts fading out from
-  /// 0.6 of that.
+  /// color's alpha. Just outside the path, the halo fades out from 0.6 of
+  /// that.
   final double strength = 1,
 
   /// Its halo's color, as unpremultiplied ARGB like Flutter's, or null for
@@ -737,9 +731,10 @@ class SceneList() implements Finalizable {
   /// - its color matrix, as a uint32 at [entryColorMatrix]: 0 for none, else
   ///   1 + the matrix's index in [setColorMatrices]' matrices.
   ///
-  /// The scenes mustn't be disposed of before this call, after which the list
-  /// keeps its own references. It skips empty scenes. Its frames skip the
-  /// scenes whose opacity is 0, or whose color matrix makes them transparent.
+  /// The list keeps its own references to the scenes, so they can be disposed
+  /// of after this call, not before. It skips empty scenes, and its frames
+  /// skip scenes that an opacity of 0 or their color matrix makes
+  /// transparent.
   void setEntries(Pointer<Uint8> entries, int count) =>
       raw.ra_list_set_entries(_live, entries, count);
 
@@ -752,19 +747,19 @@ class SceneList() implements Finalizable {
   void setColorMatrices(Pointer<Float> matrices, int count) =>
       raw.ra_list_set_color_matrices(_live, matrices, count);
 
-  /// An entry's size in [setEntries], and its fields' offsets.
+  /// An entry's size in [setEntries].
   static const entrySize = raw.listEntrySize;
 
-  /// An entry's size in [setEntries], and its fields' offsets.
+  /// The offset of an entry's transform.
   static const entryCtm = raw.listEntryCtm;
 
-  /// An entry's size in [setEntries], and its fields' offsets.
+  /// The offset of an entry's clip.
   static const entryDeviceClip = raw.listEntryDeviceClip;
 
-  /// An entry's size in [setEntries], and its fields' offsets.
+  /// The offset of an entry's opacity.
   static const entryOpacity = raw.listEntryOpacity;
 
-  /// An entry's size in [setEntries], and its fields' offsets.
+  /// The offset of an entry's color matrix.
   static const entryColorMatrix = raw.listEntryColorMatrix;
 
   Pointer<raw.RaListHandle> get _live =>

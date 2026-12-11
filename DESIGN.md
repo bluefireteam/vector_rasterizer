@@ -1,8 +1,8 @@
 # Design
 
-This page explains why the package is built the way it is. The [README](README.md) describes how each renderer works,
-and its API.
-[Measurements](#measurements), at the end, has the numbers behind these choices.
+This page explains why the package is built the way it is. The [README](README.md) describes how to use each renderer.
+[Layout](#layout) maps the repository, and [Measurements](#measurements), at the end, has the numbers behind these
+choices.
 
 ## The workload
 
@@ -103,6 +103,43 @@ have only run on the Android emulator's OpenGL ES and on Mesa's llvmpipe.
 - **Nothing waits for a frame.** With Flutter 3.50.0, Flutter GPU's calls don't block before the first frame is
   rasterized on OpenGL ES, so an app can make renderers before `runApp`.
 
+## Layout
+
+- `hook/build.dart` builds the shader bundle into `build/shaderbundles/`, and the core into a code asset.
+  `pubspec.yaml` lists the bundle as an asset, and the package loads it as
+  `packages/vector_rasterizer/build/shaderbundles/rasterizer.shaderbundle`.
+- `src/core/` is the Rasterizer core: a patched copy of [Rasterizer](https://github.com/mindbrix/Rasterizer)'s, MIT
+  licensed, edited here. Its `README.md` lists the patches.
+- `src/ra_mesh.hpp` is the mesh renderer's import, with `ra_mesh_*` in the C API (`src/ra_capi.h`). `src/libtess2/` is
+  its tessellator, [libtess2](https://github.com/memononen/libtess2), patched to compile as C++. `src/ra_paths.hpp`
+  imports the polylines of paths flattened in Dart, for both GPU renderers.
+- `shaders/` holds the GLSL port of the original's `Shaders.metal`, and the mesh renderer's `ra_mesh*` shaders.
+- `lib/vector_rasterizer.dart` is the API. It doesn't import `dart:ffi`, so it also compiles for web.
+  - `lib/src/atlas.dart` is the GPU renderer, imported only where `dart:nativewrappers` is available, with
+    `lib/src/gpu_stub.dart` elsewhere. `lib/src/gpu_renderer.dart` is its Flutter GPU draw loop, and
+    `lib/src/atlas_pages.dart` and `lib/src/atlas_parts.dart` size and pack its pages.
+  - `lib/src/meshes.dart` is the mesh renderer, and `lib/src/mesh_gpu.dart` its buffers, targets and draws.
+    `lib/src/image_run.dart` draws both GPU renderers' runs.
+  - `lib/src/canvas_renderer.dart` is the canvas renderer, and `lib/src/svg_paths/` its SVG import.
+  - `lib/src/paths/` has the scenes of paths: `path_contours.dart`, with the contour sampler copied from Flame, and
+    `scene_paths.dart`, the paths and paints a scene is made of. `lib/src/canvas_paths.dart` is what the canvas
+    renderer draws: an SVG's paths, or those.
+  - `lib/src/format_probe.dart` has the OpenGL ES format probe's SVG and the pixels it checks, and
+    `src/ra_probe_scene.hpp` builds that SVG's shapes without parsing it, so that the probe checks the GPU alone.
+  - `lib/src/rasterizer_canvas.dart` is `VectorRasterizerCanvas`.
+  - `lib/src/core.dart` is the core's FFI API, internal and native only, with the GPU renderer's debug hooks, for the
+    renderers and the tests. Its `Scene.fromPaths` and `Mesh.fromPaths` import scenes of paths, over the C API's
+    `ra_scene_from_paths` and `ra_mesh_from_paths`. `lib/src/bindings.dart` declares its native functions, and
+    `lib/src/geometry.dart` holds its transforms and bounds, without FFI.
+- `android/` is an Android library with no code, for its manifest.
+- `test/` runs with `flutter test`. Among its tests, `core_test.dart` tests the core through FFI, on generated scenes,
+  `mesh_test.dart` the mesh import's triangles, `svg_paths_test.dart` the canvas renderer's SVG import, against the
+  core's, `path_contours_test.dart` and `path_scene_test.dart` the scenes of paths, `probe_scene_test.dart` that the
+  format probe's built scene is its SVG's, and `svg_locale_test.dart` that SVGs read the same whatever the C locale.
+- `example/` is a minimal app that draws an SVG.
+- `tool/compare_frames.py` compares two of the core's frames, as rasterizer_flutter's golden tests record them.
+- `tool/make_patch.py` rewrites `src/core/upstream.patch` from a Rasterizer checkout.
+
 ## Tests
 
 The goldens and the integration tests are in [rasterizer_flutter](https://github.com/adario/rasterizer_flutter)'s
@@ -118,7 +155,7 @@ example app, where this package was developed as rasterizer_gpu.
 ## Measurements
 
 The numbers come from an M1 Mac, in profile builds, unless the table says otherwise. They were measured in
-rasterizer_flutter, whose examples the cases name.
+rasterizer_flutter, whose examples the cases name, with no Flutter version recorded.
 
 | Choice | Case | Result |
 |---|---|---|
@@ -136,3 +173,12 @@ rasterizer_flutter, whose examples the cases name.
 | Canvas renderer's pictures | UI time, 1000 vectors | 2.10 ms a frame, against 4.06 ms when drawing the paths, for 5–10% more raster time |
 | Pipelines compiled up front | GPU renderer, Android emulator's OpenGL ES (release, no shader cache) | 110 ms on the UI thread, then 50–90 ms on the raster thread |
 | Pipelines compiled up front | GPU renderer, Mesa's llvmpipe (release, no shader cache) | 550 ms on the UI thread, then 150 ms on the raster thread |
+| Pipelines compiled up front | Mesh renderer, Android emulator's OpenGL ES (release, no shader cache) | 60 ms on the UI thread, then 30 ms on the raster thread |
+| Pipelines compiled up front | Mesh renderer, Mesa's llvmpipe (release, no shader cache) | 230 ms on the UI thread, then 870 ms on the raster thread |
+| Flattening paths | The tiger's 301 paths (debug) | At most 17 ms, with about 4 tangent lookups a vertex |
+| Polygons rebuilt every frame | Mesh renderer, a tube of about 600 overlapping quads | 9.4 ms a frame as a path, against 0.25 ms as separate polygons |
+| Polygons rebuilt every frame | Atlas renderer, the same tube | 2.9 ms a frame as a path, mostly to flatten it, against too little to measure as polygons |
+| Mesh drawn below its `maxSize` | GPU time, 100 of the example's tigers (build not recorded) | 11.6 ms a frame at zoom 0.25, against 15.0 ms at zoom 1, with 16 times fewer pixels |
+| `meshSamples: 1` | GPU time, a game's SVGs at zoom 1 (build not recorded) | 23–40% less than with 4 samples |
+| Canvas renderer skips entries outside the viewport | UI time, an example zoomed in on 455 SVGs, 21 of them in view (build not recorded) | 1 ms a frame saved |
+| Canvas renderer skips entries outside the viewport | Main thread, the same example, web with CanvasKit (build not recorded) | 2 ms of 7.5 ms a frame saved |

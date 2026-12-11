@@ -3,24 +3,21 @@ import 'dart:typed_data';
 
 /// Groups a GPU run's entries into parts by their rectangles.
 ///
-/// Entries whose rectangles overlap share a part, and so do chains of such
-/// entries, so entries in different parts never touch. A part's rectangle is
-/// the union of its entries' rectangles. A new entry joins every part its
-/// rectangle overlaps, then every part that the grown rectangle overlaps.
+/// Entries whose rectangles overlap, directly or in a chain, share a part,
+/// whose rectangle is their union. A new entry joins every part it overlaps,
+/// then every part the grown rectangle overlaps.
 ///
 /// A sweep over the entries' left edges compares each entry only with the
 /// parts still open at that edge, and union-find tracks which parts were
-/// joined. The open parts all span the sweep's edge and don't overlap, so
-/// their top-to-bottom ranges don't either: kept in order of their tops,
-/// the parts that an entry overlaps are those whose ranges overlap its own,
-/// next to each other, found by binary search. Finished parts may still
-/// overlap later ones. That's harmless, because each part's rectangle in the
-/// atlas holds only its own entries.
+/// joined. The open parts all span the sweep's edge and don't overlap, so,
+/// kept in order of their tops, the parts an entry overlaps are adjacent and
+/// found by binary search. Finished parts may still overlap later ones, which
+/// is harmless, as each part's atlas rectangle holds only its own entries.
 ///
-/// Overlapping parts can add up to more area than their bounding box, as
-/// when a run's entries spread over the viewport. The entries then become one
-/// part, that box. It takes no more of the atlas, and it packs into a smaller
-/// page than the parts would side by side on the page's shelves (rows).
+/// When the parts add up to more area than their bounding box, as when a
+/// run's entries spread over the viewport, they become one part, that box:
+/// it takes no more of the atlas, and packs onto a smaller page than the
+/// parts would side by side on shelves.
 class AtlasParts() {
   // Indexed by an entry's position in the sorted ids: its union-find parent
   // and, after the parts are added, the part index of a root entry.
@@ -214,9 +211,8 @@ class AtlasParts() {
   }
 
   /// Makes the [n] entries [ids] one part, the bounding box of [parts], if
-  /// that box's area is less than the parts' total area.
-  ///
-  /// Returns whether it did.
+  /// that box's area is less than the parts' total area, and returns whether
+  /// it did.
   static bool _oneBox(
     List<int> parts,
     int n,
