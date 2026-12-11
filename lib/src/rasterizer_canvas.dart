@@ -9,43 +9,23 @@ import 'package:vector_rasterizer/vector_rasterizer.dart';
 /// Wraps a canvas for one frame, so that scenes drawn with [drawScene] go
 /// into a [VectorRasterizerFrame].
 ///
-/// Scenes drawn one after another make up a run ([VectorRasterizerRun]): the
-/// renderer draws them as one image, at the run's place in the paint order.
-/// It draws everything else directly into the wrapped canvas.
+/// Consecutive [drawScene] calls make up a run ([VectorRasterizerRun]), drawn
+/// as one image at its place in the paint order. Everything else is drawn
+/// straight into the wrapped canvas. A run ends when:
+/// - anything else is drawn.
+/// - the clip changes, with a clip, a saveLayer, or a restore that undoes
+///   one.
+/// - [drawScene] gets a paint that draws differently.
 ///
-/// A run ends when:
-/// - the canvas draws anything else, because it must draw the run's image
-///   first.
-/// - the clip changes through a clip, a saveLayer, or a restore that undoes
-///   one. The run's image is drawn under the canvas state at the run's end,
-///   which must clip it as its entries were clipped.
-/// - [drawScene] gets a paint that draws differently, because the run's
-///   image is drawn with one paint.
+/// Transforms don't end runs, as each entry has its own.
 ///
-/// Transforms don't end runs, because each entry has its own. So runs split
-/// only where other content comes between scenes, where a clip or layer
-/// separates them, or where their paints differ.
+/// Each run is placed ([VectorRasterizerRun.place]) and drawn as it ends, so
+/// render the frame after [end], before Flutter rasterizes the painting.
 ///
-/// A run renders only within the bounds of the clip it's drawn under
-/// ([VectorRasterizerFrame.addRun]'s `clip`), unless its paint has an image or
-/// mask filter, or it's warped.
-///
-/// A scene drawn under a transform with perspective is drawn in perspective
-/// within its run. With the GPU renderer, it gets a run of its own instead,
-/// whose image the canvas draws warped by the perspective: see [drawScene].
-///
-/// When a run ends while the canvas's transform can't be inverted, as under a
-/// scale of 0, it draws the run after a restore undoes that transform. If
-/// that restore also undoes a clip over the run, it draws the run without
-/// that clip, although it may leave out what lies outside the clip's bounds.
-/// That happens when the clip and the transform are in the same save. A
-/// transform made in a save of its own, before what it draws, never causes
-/// this.
-///
-/// When a run ends, it places the run at once ([VectorRasterizerRun.place]) and
-/// draws its image before the frame has rendered. So render the frame after
-/// [end], before Flutter rasterizes the painting. With the canvas renderer,
-/// it draws the run's paths at once instead.
+/// A run that ends while the canvas's transform can't be inverted, as under
+/// a scale of 0, is drawn after the restore that undoes that transform. If
+/// the same restore undoes a clip, the run is drawn without it, so make such
+/// a transform in a save of its own.
 ///
 /// ```dart
 /// final frame = renderer.beginFrame(widthPx, heightPx);
@@ -117,18 +97,13 @@ class VectorRasterizerCanvas() implements ui.Canvas {
 
   /// Begins wrapping [canvas] for [frame].
   ///
-  /// The frame's viewport is the area drawn into, in device pixels:
-  /// [pixelRatio] times its logical size, from the canvas's current origin.
+  /// The frame's viewport is the area drawn into, from the canvas's current
+  /// origin, at [pixelRatio] device pixels per unit.
   ///
-  /// The GPU renderer's runs only take affine transforms
-  /// ([VectorRasterizerRun.addProjective]). So with it, [drawScene] draws
-  /// perspective by warping runs' images.
-  ///
-  /// It samples runs' images with [filterQuality]. With the default,
-  /// [ui.FilterQuality.none], they're sharp at the device's pixel ratio. A
-  /// [pixelRatio] below that, as for a viewport larger than the renderer
-  /// accepts ([VectorRasterizerRenderer.maxViewportSize]), scales them up, and
-  /// [ui.FilterQuality.low] smooths them.
+  /// Runs' images are sampled with [filterQuality]. The default is sharp at
+  /// the device's pixel ratio. [ui.FilterQuality.low] smooths them when
+  /// [pixelRatio] is lower, as for a viewport larger than
+  /// [VectorRasterizerRenderer.maxViewportSize].
   void begin(
     ui.Canvas canvas,
     VectorRasterizerFrame frame,
@@ -167,9 +142,8 @@ class VectorRasterizerCanvas() implements ui.Canvas {
 
   /// Ends the current run, and draws the runs that ended into [canvas].
   ///
-  /// Whatever is then drawn straight into [canvas] lands above them, and
-  /// below the scenes drawn next. Every draw call other than [drawScene]
-  /// does this itself.
+  /// Whatever is then drawn straight into [canvas] lands above them. Every
+  /// draw call other than [drawScene] does this itself.
   void endRun() => _endRun();
 
   /// Ends the frame's last run, so the frame is ready to render.
@@ -188,28 +162,18 @@ class VectorRasterizerCanvas() implements ui.Canvas {
   /// b * x + d * y + ty).
   ///
   /// The alpha of [paint]'s color fades each of the scene's paths, so
-  /// overlapping paths show through each other, unlike in a sprite. A paint
-  /// alpha of 0 draws nothing. The paint's other fields apply as they do to a
-  /// sprite: the run is drawn as one image with the paint's color filter,
-  /// blend mode, image filter, mask filter and inverted colors.
+  /// overlapping paths show through each other, unlike in a sprite. Its color
+  /// filter, blend mode, image filter, mask filter and inverted colors apply
+  /// to the run as a whole, as to a sprite, so a paint that differs in them
+  /// ends the run. A color filter from [VectorRasterizerColorTransform], such
+  /// as a tint, filters each path instead, so tinted scenes share runs too.
   ///
-  /// Entries share a run as long as those fields match, whatever their alphas.
-  /// A paint that differs in them ends the run. A paint that only fades
-  /// (srcOver, with no filters and no inverted colors) makes the run draw with
-  /// no paint. So does a paint whose only filter is a color filter that a
-  /// [VectorRasterizerColorTransform] created, such as a tint. That filter
-  /// applies to the scene's paths instead, which gives the same pixels, so
-  /// tinted scenes share runs too.
-  ///
-  /// Under a transform with perspective, the mesh and canvas renderers draw
-  /// the scene in perspective within the current run. With the GPU renderer,
-  /// it ends the current run and gives the scene a run of its own, which it
-  /// ends at once. It renders the scene with the transform's affine part,
-  /// scaled to the perspective's scale at the scene's center. It then draws
-  /// the run's image under that affine part's inverse followed by the full
-  /// transform, which puts each of the image's points where the perspective
-  /// puts them. It resamples the image with [ui.FilterQuality.low], and
-  /// leaves out whatever the affine part puts outside the viewport.
+  /// Under a perspective, the mesh and canvas renderers draw the scene in
+  /// perspective within the run. The GPU renderer gives it a run of its own,
+  /// rendered with the transform's affine part at the scene's center, and
+  /// draws that run's image warped into perspective with
+  /// [ui.FilterQuality.low]. It leaves out what the affine part puts outside
+  /// the viewport.
   void drawScene(
     VectorRasterizerScene scene,
     double a,
@@ -459,23 +423,20 @@ class VectorRasterizerCanvas() implements ui.Canvas {
   }
 
   /// Draws vector content into [canvas] with [paint], applying the paint as
-  /// [drawScene] does.
+  /// [drawScene] does, for a canvas that isn't a [VectorRasterizerCanvas],
+  /// such as a picture's.
   ///
-  /// It's for a canvas that isn't a [VectorRasterizerCanvas], such as a
-  /// picture's. [draw] draws the content with each path's alpha scaled by the
-  /// opacity it's passed, and its color filtered by the color transform's
-  /// filter, if any. [paint]'s other fields apply to the content as a whole, in
-  /// a layer. It draws nothing if [paint]'s alpha is 0.
+  /// [draw] draws the content, with each path's alpha scaled by the opacity
+  /// it's passed, and its color filtered by the color transform, if any.
+  /// [paint]'s other fields apply to the content as a whole, in a layer.
   ///
-  /// [bounds], if given, returns the area that [draw] can paint, in the
-  /// canvas's current units, such as a scene's
-  /// [VectorRasterizerScene.paintedBounds] where [draw] puts it. It's called
-  /// only for a layer. The layer is then bounded and clipped to that area, so a
-  /// blend mode such as srcIn changes only the pixels there, as a sprite's
-  /// does. Without it, or if it returns null, the layer is unbounded, and such
-  /// a blend mode clears the canvas's whole clip around the content. Return
-  /// null when [draw] can paint by an extent that isn't known, such as with a
-  /// blur in one of its paints.
+  /// [bounds] returns the area that [draw] can paint, in the canvas's current
+  /// units, such as a scene's [VectorRasterizerScene.paintedBounds]. It
+  /// bounds the layer, so that a blend mode such as srcIn changes only the
+  /// pixels there, as a sprite's does. Without it, or when it returns null,
+  /// such a blend mode clears the canvas's whole clip around the content.
+  /// Return null when that area isn't known, such as with a blur in one of
+  /// the content's paints.
   static void drawWithPaint(
     ui.Canvas canvas,
     ui.Paint? paint,
@@ -533,12 +494,8 @@ class VectorRasterizerCanvas() implements ui.Canvas {
     return scale > 0 && scale.isFinite ? bounds.inflate(2 / scale) : bounds;
   }
 
-  /// Returns a path's [bounds], grown to take in its [stroke], if any.
-  ///
-  /// Use it for the [drawWithPaint] bounds of paths drawn with
-  /// [ui.Canvas.drawPath]. A miter join can reach the miter limit times half
-  /// the stroke's width. Other joins and caps reach less than twice its
-  /// width.
+  /// Returns a path's [bounds], grown to take in its [stroke], if any, such
+  /// as for [drawWithPaint]'s `bounds` with [ui.Canvas.drawPath].
   static ui.Rect paintedBoundsOf(ui.Rect bounds, ui.Paint? stroke) =>
       SvgPaths.paintedBoundsOf(bounds, stroke);
 
